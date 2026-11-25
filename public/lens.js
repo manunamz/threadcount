@@ -75,16 +75,31 @@ function guess(e, each) {
   }
 }
 
+const isFlat = () => matchMedia('(max-width: 64rem)').matches;
+
+/** stand a text that fits the window in the middle of it, between the bar and the foot; false when it is too long */
+export function center() {
+  article.style.paddingTop = '';
+  const least = parseFloat(getComputedStyle(article).paddingTop);
+  const tall = text.getBoundingClientRect().bottom - article.getBoundingClientRect().top - least;
+  const foot = innerHeight - (isFlat() ? 84 : 16);
+  if (least + tall > foot - 56) return false;
+  article.style.paddingTop = `${Math.max(least, (78 + foot - tall) / 2)}px`;
+  return true;
+}
+
 /** the whole text, small enough to lie in the window; null when it does at reading size. The page is left as it was. */
 export function shrunk(pieceOf) {
   const top = scrollY;
+  const pad = article.style.paddingTop;
+  article.style.paddingTop = '';
   const was = parseFloat(getComputedStyle(text).fontSize);
   // from where the text begins, scrolled to the top
   const head = text.getBoundingClientRect().top - article.getBoundingClientRect().top;
-  const flat = matchMedia('(max-width: 64rem)').matches;
+  const flat = isFlat();
   const room = innerHeight - head - (flat ? 140 : 72);
   let size = was;
-  if (text.offsetHeight <= room) return null;
+  if (text.offsetHeight <= room) { article.style.paddingTop = pad; return null; }
   const { wide, columns } = spread(text.textContent.split(/\s+/).length, text.offsetWidth, flat ? 0 : innerWidth - 344);
   const set = article.style.maxWidth;
   article.classList.add('small');
@@ -102,11 +117,13 @@ export function shrunk(pieceOf) {
   // many short paragraphs leave most of the sheet bare: more columns, then
   const filled = (text.textContent.length * 0.78 * size * size) / (wide * room);
   if (!flat && filled < 0.5 && columns < 5) fit(Math.min(5, Math.ceil(columns * Math.min(2, 0.8 / filled))));
+  center();
   scrollTo({ top: 0, behavior: 'instant' });
   const seen = capture(pieceOf, true);
   text.style.fontSize = '';
   text.style.columnCount = '';
   article.style.maxWidth = set;
+  article.style.paddingTop = pad;
   article.classList.remove('small');
   scrollTo({ top, behavior: 'instant' });
   return seen;
@@ -117,7 +134,7 @@ function sheet(seen) {
   const { box } = seen;
   const x = Math.max(8, box.left - 24);
   const ys = seen.words.map((w) => w.y).filter((y) => y > 78 && y < innerHeight);
-  const foot = innerHeight - (matchMedia('(max-width: 64rem)').matches ? 84 : 16);
+  const foot = innerHeight - (isFlat() ? 84 : 16);
   const y = Math.max(78, Math.min(...ys, foot - 120) - 44);
   // text that runs on past the window takes the glass with it
   const last = Math.max(...ys, 0) + 40;

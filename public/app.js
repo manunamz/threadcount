@@ -1,7 +1,6 @@
 import { blockAt, drawMap, hidePeek, peekAt } from './aids.js';
 import { draftOf } from './draft.js';
 import * as lens from './lens.js';
-import { widthFor } from './morph.js';
 import { anchorOf, landing, scale, sentenceFor, sentencesOf, stepFrom, stopsOf, ticks } from './zoom.js';
 
 const $ = (q) => document.querySelector(q);
@@ -171,20 +170,14 @@ function takeAnchor(piece) {
   anchor = piece.dataset.block !== undefined ? Number(piece.dataset.block) : anchorOf(sentence(piece), anchor);
 }
 
-/** a short text is set narrow, so it stands in the middle of the page */
-function fitWidth() {
-  const css = getComputedStyle(text);
-  article.style.maxWidth = `${widthFor(text.textContent.length, parseFloat(css.fontSize), parseFloat(css.lineHeight)) + 40}px`;
-}
-
 /** lay a level out with its piece for the anchor at height y */
 function place(next, y = readingLine(), mark = true) {
   key = next;
   render();
-  fitWidth();
+  const fits = lens.center();
   const piece = key === 'fidr' ? text.querySelector(`[data-block="${anchor}"]`) : text.querySelector(`[data-sentence="${sentenceFor(doc.levels[key], anchor)}"]`);
   if (mark && piece && key !== 'tldr') piece.classList.add('here');
-  if (key === 'tldr' || (!mark && y === null)) scrollTo(0, 0);
+  if (fits || key === 'tldr' || (!mark && y === null)) scrollTo(0, 0);
   else if (key !== 'fidr' && text.offsetHeight < innerHeight - (flat.matches ? 160 : 120)) scrollTo(0, Math.max(0, text.offsetTop + text.offsetHeight - innerHeight + (flat.matches ? 96 : 24)));
   else {
     const r = piece.getBoundingClientRect();
@@ -498,7 +491,7 @@ function drawPlace() {
 let drawing = 0;
 const redraw = () => { drawing ||= requestAnimationFrame(() => { drawing = 0; drawPlace(); }); };
 addEventListener('scroll', () => { hidePeek(); redraw(); }, { passive: true });
-addEventListener('resize', () => { if (doc) fitWidth(); redraw(); });
+addEventListener('resize', () => { if (doc) lens.center(); redraw(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 
 function point(s) {

@@ -102,11 +102,6 @@ export function pose(item, t, focus) {
   return { x: mix(a.x, b.x + b.w / 2, e) - (b.w * s) / 2, y: mix(a.y, b.y, e), scale: s, alpha: (p - 0.3) / 0.7 };
 }
 
-/** how wide to set a text so it makes a comfortable block: short ones narrow, up to the full measure */
-export function widthFor(chars, size, leading) {
-  return Math.round(Math.max(336, Math.min(664, Math.sqrt(1.7 * chars * 0.47 * size * leading))));
-}
-
 /** how wide to set a whole text made small, and in how many columns, so its lines never get endless */
 export function spread(words, wide, room) {
   const far = clamp(Math.log(words / 400) / Math.log(15));

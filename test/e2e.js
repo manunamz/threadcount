@@ -227,15 +227,19 @@ test('from a long text, all of it comes into sight before its length changes', a
   assert.equal(await key(), 'nenm');
 });
 
-test('the text stands in the middle, short ones narrow', async () => {
-  const box = () => page.evaluate(() => { const r = document.querySelector('#text').getBoundingClientRect(); return { w: r.width, off: Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2) }; });
-  const full = await box();
-  await page.keyboard.press('w');
-  await page.keyboard.type('20');
-  await page.keyboard.press('Enter');
-  const short = await box();
-  assert.ok(short.w < full.w * 0.8 && short.off < 1 && full.off < 1, JSON.stringify([short, full]));
-  await page.keyboard.press('Escape');
+test('a text that fits stands in the middle of the window, and grows up and down from there', async () => {
+  const box = () => page.evaluate(() => { const top = document.querySelector('.head').getBoundingClientRect().top; const { bottom } = document.querySelector('#text').getBoundingClientRect(); return { h: bottom - top, mid: (top + bottom) / 2 }; });
+  const mids = [];
+  for (const n of ['12', '45', '90']) {
+    await page.keyboard.press('w');
+    await page.keyboard.type(n);
+    await page.keyboard.press('Enter');
+    mids.push(await box());
+    await page.keyboard.press('Escape');
+    await rested();
+  }
+  assert.ok(mids[0].h < mids[1].h && mids[1].h < mids[2].h, JSON.stringify(mids));
+  for (const m of mids) assert.ok(Math.abs(m.mid - (78 + 784) / 2) < 2, JSON.stringify(mids));
   await page.keyboard.press('2');
   await rested();
 });
