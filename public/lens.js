@@ -1,5 +1,5 @@
 // The sheet of glass: the words of the page are drawn on a canvas under it while they change.
-import { MAG, bend, page, pair, pairSizes, pose, sheetAt } from './morph.js';
+import { MAG, bend, page, pair, pairSizes, pose, sheetAt, spread } from './morph.js';
 
 const canvas = document.querySelector('#stage');
 const glass = document.querySelector('#glass');
@@ -13,7 +13,8 @@ let kept = false;
 let heldAt = 0; // the scroll position the drawing stands for
 
 let whole = null; // the page that is under the glass, if it is a small one
-let queued = null; // the run to follow this one
+let queue = []; // what is to play after it
+let sure = false; // whether what plays is to be seen to its end
 
 let lift = 0; // how far down the glass is, 1 on the text
 
@@ -53,7 +54,7 @@ export function capture(pieceOf, small = false) {
     mine.forEach((w, i) => { w.i = i; w.at = i / mine.length; });
     words.push(...mine.filter((w) => w.y > -pad && w.y < innerHeight + pad));
   }
-  return page(words, rects, innerHeight);
+  return { ...page(words, rects, innerHeight), box: article.getBoundingClientRect() };
 }
 
 /** roughly where an element's words stand: asking about each takes too long when all are in the window */
@@ -80,10 +81,15 @@ export function shrunk(pieceOf) {
   const was = parseFloat(getComputedStyle(text).fontSize);
   // from where the text begins, scrolled to the top
   const head = text.getBoundingClientRect().top - article.getBoundingClientRect().top;
-  const room = innerHeight - head - (matchMedia('(max-width: 64rem)').matches ? 140 : 72);
+  const flat = matchMedia('(max-width: 64rem)').matches;
+  const room = innerHeight - head - (flat ? 140 : 72);
   let size = was;
   if (text.offsetHeight <= room) return null;
+  const { wide, columns } = spread(text.textContent.split(/\s+/).length, text.offsetWidth, flat ? 0 : innerWidth - 344);
+  const set = article.style.maxWidth;
   article.classList.add('small');
+  article.style.maxWidth = `${wide + 40}px`;
+  text.style.columnCount = columns === 1 ? '' : columns;
   for (let i = 0; i < 4; i++) {
     const tall = text.offsetHeight;
     if (tall <= room && tall > room * 0.88) break;
@@ -93,6 +99,8 @@ export function shrunk(pieceOf) {
   scrollTo({ top: 0, behavior: 'instant' });
   const seen = capture(pieceOf, true);
   text.style.fontSize = '';
+  text.style.columnCount = '';
+  article.style.maxWidth = set;
   article.classList.remove('small');
   scrollTo({ top, behavior: 'instant' });
   return seen;
@@ -100,7 +108,7 @@ export function shrunk(pieceOf) {
 
 /** the sheet that covers a page's text in the window */
 function sheet(seen) {
-  const box = article.getBoundingClientRect();
+  const { box } = seen;
   const x = Math.max(8, box.left - 24);
   const ys = seen.words.map((w) => w.y).filter((y) => y > 78 && y < innerHeight);
   const foot = innerHeight - (matchMedia('(max-width: 64rem)').matches ? 84 : 16);
@@ -217,7 +225,8 @@ export function stop() {
   clearTimeout(pause);
   frame = 0;
   whole = null;
-  queued = null;
+  queue = [];
+  sure = false;
   size();
   lift = 0;
   glass.classList.remove('on');
@@ -232,9 +241,12 @@ function begin() {
 }
 
 /** run a plan: the glass comes down, the words change, and it lifts, unless it is kept down */
-export function play(run, { length = 950, keep = false, small = null } = {}) {
+export function play(run, { length = 950, keep = false, small = null, toEnd = false } = {}) {
   const low = lift;
+  const rest = queue;
   begin();
+  queue = rest;
+  sure = toEnd;
   whole = small;
   kept = keep;
   lift = low;
@@ -247,10 +259,11 @@ export function play(run, { length = 950, keep = false, small = null } = {}) {
   const step = (now) => {
     const at = Math.max(0, now - start);
     const p = Math.max(0, Math.min(1, (at - down) / length));
-    if (p === 1 && queued) {
-      const go = queued;
+    if (p === 1) sure = false;
+    if (p === 1 && queue.length) {
       paint(run, 1);
-      pause = setTimeout(() => play(go, { length: 1100 }), 180);
+      sure = true;
+      pause = setTimeout(() => { const [next, how] = queue.shift(); play(next, how); }, queue[0][1].pause ?? 0);
       return;
     }
     if (p === 1 && !kept && !rose) rose = now;
@@ -266,13 +279,16 @@ export function play(run, { length = 950, keep = false, small = null } = {}) {
 }
 
 /** the hand is off: the glass may lift when the words have settled */
-export const release = () => { kept = false; };
+export const release = () => { kept = false; for (const [, how] of queue) how.keep = false; };
 
 /** the small page under the glass, if there is one */
-export const small = () => whole;
+export const small = () => queue.reduce((was, [, how]) => how.small ?? was, whole);
+
+/** whether something is playing that should not be cut short */
+export const busy = () => sure || queue.length > 0;
 
 /** what to play once the words have settled */
-export const follow = (run) => { queued = run; };
+export const follow = (run, how = {}) => { queue.push([run, how]); heldAt = scrollY; };
 
 // reading on, or turning the phone, ends the show
 addEventListener('scroll', () => { if (article.classList.contains('morph') && Math.abs(scrollY - heldAt) > 2) stop(); }, { passive: true });

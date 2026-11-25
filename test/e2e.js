@@ -128,6 +128,7 @@ test('the text follows the gauge at every count on the way', async () => {
   const r = await page.locator('.track').boundingBox();
   await page.mouse.move(r.x + 20, r.y + r.height * 0.98);
   await page.mouse.down();
+  await page.waitForTimeout(600);
   const seen = new Set();
   for (const p of [0.93, 0.8, 0.68, 0.58, 0.45]) {
     await page.mouse.move(r.x + 20, r.y + r.height * p);
@@ -202,6 +203,41 @@ test('a long text lies whole and small under the glass until it is let go', asyn
   await rested();
   assert.equal(await key(), 'fidr');
   assert.equal(await page.evaluate(() => scrollY), top);
+});
+
+test('from a long text, all of it comes into sight before its length changes', async () => {
+  await page.keyboard.press('3');
+  await rested();
+  const r = await page.locator('.track').boundingBox();
+  await page.mouse.move(r.x + 20, r.y + r.height * 0.4);
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  assert.equal(await key(), 'fidr');
+  assert.ok((await smallest()).words > 3000);
+  await page.waitForFunction(() => document.querySelector('#text').dataset.key[0] === 'd');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await rested();
+  // a click too quick for that still shows it
+  await page.keyboard.press('2');
+  assert.ok((await smallest()).words > 3000);
+  await page.waitForTimeout(300);
+  assert.ok(await morphing());
+  await rested();
+  assert.equal(await key(), 'nenm');
+});
+
+test('the text stands in the middle, short ones narrow', async () => {
+  const box = () => page.evaluate(() => { const r = document.querySelector('#text').getBoundingClientRect(); return { w: r.width, off: Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2) }; });
+  const full = await box();
+  await page.keyboard.press('w');
+  await page.keyboard.type('20');
+  await page.keyboard.press('Enter');
+  const short = await box();
+  assert.ok(short.w < full.w * 0.8 && short.off < 1 && full.off < 1, JSON.stringify([short, full]));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('2');
+  await rested();
 });
 
 test('escape cancels the writing, and the lifted text stays', async () => {

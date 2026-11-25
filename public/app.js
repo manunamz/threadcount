@@ -1,6 +1,7 @@
 import { blockAt, drawMap, hidePeek, peekAt } from './aids.js';
 import { draftOf } from './draft.js';
 import * as lens from './lens.js';
+import { widthFor } from './morph.js';
 import { anchorOf, landing, scale, sentenceFor, sentencesOf, stepFrom, stopsOf, ticks } from './zoom.js';
 
 const $ = (q) => document.querySelector(q);
@@ -170,10 +171,17 @@ function takeAnchor(piece) {
   anchor = piece.dataset.block !== undefined ? Number(piece.dataset.block) : anchorOf(sentence(piece), anchor);
 }
 
+/** a short text is set narrow, so it stands in the middle of the page */
+function fitWidth() {
+  const css = getComputedStyle(text);
+  article.style.maxWidth = `${widthFor(text.textContent.length, parseFloat(css.fontSize), parseFloat(css.lineHeight)) + 40}px`;
+}
+
 /** lay a level out with its piece for the anchor at height y */
 function place(next, y = readingLine(), mark = true) {
   key = next;
   render();
+  fitWidth();
   const piece = key === 'fidr' ? text.querySelector(`[data-block="${anchor}"]`) : text.querySelector(`[data-sentence="${sentenceFor(doc.levels[key], anchor)}"]`);
   if (mark && piece && key !== 'tldr') piece.classList.add('here');
   if (key === 'tldr' || (!mark && y === null)) scrollTo(0, 0);
@@ -251,36 +259,59 @@ function preview() {
   if (!scrub) {
     if (Math.abs(scrollY - settled.top) > 2) takeAnchor(pieceAt(readingLine()));
     scrub = { origin: key, top: scrollY, next: 0, timer: 0 };
+    if (drawBack()) scrub.next = performance.now() + OUT;
   }
   const wait = scrub.next - performance.now();
   if (wait > 0) { scrub.timer ||= setTimeout(() => { if (scrub) { scrub.timer = 0; preview(); } }, wait); return; }
-  turn(levelAt(held), true);
+  turn(levelAt(held));
   if (scrub) scrub.next = performance.now() + 150;
 }
 
-/** turn the page into a level while the gauge is being handled */
-function turn(next, keep, length = 260) {
-  if (next === key && (lens.small() || still.matches)) return;
+/** the small page under the glass, if it is of the level there is */
+function under() {
+  const small = lens.small();
+  return small?.key === key ? small : null;
+}
+
+function shrunk() {
+  const small = lens.shrunk(pieceOf);
+  if (small) small.key = key;
+  return small;
+}
+
+const OUT = 520;
+
+/** before a length is chosen: draw back until all of a long text is in sight. False when it is already. */
+function drawBack() {
+  if (still.matches || under()) return false;
+  const full = lens.capture(pieceOf);
+  const small = shrunk();
+  if (small) lens.play(lens.planSizes(small, full, true), { length: OUT, keep: true, small, toEnd: true });
+  return Boolean(small);
+}
+
+/** turn the page into a level while a length is being chosen */
+function turn(next, length = 260) {
+  if (next === key) return;
   const was = key;
-  const from = still.matches ? null : lens.small() ?? lens.capture(pieceOf);
-  if (next !== key) place(next);
+  const from = still.matches ? null : under() ?? lens.capture(pieceOf);
+  place(next);
   if (from) {
     // all of it, however small that has to be, so its length can be seen
-    const small = lens.shrunk(pieceOf);
-    if (next === was) {
-      if (small) lens.play(lens.planSizes(small, from, true), { length: 420, keep, small });
-      return;
-    }
-    lens.play(lens.plan(from, small ?? lens.capture(pieceOf), kinOf(was, next), readingLine()), { length, keep, small });
+    const small = shrunk();
+    const run = lens.plan(from, small ?? lens.capture(pieceOf), kinOf(was, next), readingLine());
+    const how = { length, keep: true, small };
+    if (lens.busy()) lens.follow(run, how);
+    else lens.play(run, how);
   }
-  keepDraft(doc.levels[next]?.draft ? next : null);
+  if (scrub || doc.levels[next]?.draft) keepDraft(doc.levels[next]?.draft ? next : null);
   draw();
 }
 
 /** the length is chosen: back to reading size */
 function near() {
-  const small = lens.small();
-  if (small) lens.follow(lens.planSizes(small, lens.capture(pieceOf)));
+  const small = under();
+  if (small) lens.follow(lens.planSizes(small, lens.capture(pieceOf)), { length: 1100, pause: 180 });
   lens.release();
 }
 
@@ -299,14 +330,19 @@ function drop() {
 }
 
 /** zoom to a level about a point: the piece there decides where the next level opens */
-function zoomTo(next, piece, y = readingLine()) {
+function zoomTo(next, piece, y = readingLine(), whole = false) {
   if (scrub) letGo();
   if (!next || next === key || (next !== 'fidr' && !doc.levels[next])) return;
   // a level too short to scroll can't bring its piece to y; not having moved means the same place
   const moved = Math.abs(scrollY - settled.top) > 2 || Math.abs(y - settled.y) > 24;
   const about = piece ? piece.getBoundingClientRect().top : y;
   if (piece || moved) takeAnchor(piece ?? pieceAt(y));
-  change(next, y, true, about);
+  if (!whole || still.matches) { change(next, y, true, about); return; }
+  lens.stop();
+  drawBack();
+  turn(next, 700);
+  near();
+  history.replaceState(null, '', `#${doc.id}/${key}/${anchor}`);
 }
 
 async function ask(json, saying, then) {
@@ -397,14 +433,15 @@ function settle(n = held) {
   if (scrub) clearTimeout(scrub.timer);
   const next = levelAt(n);
   if (scrub) {
-    turn(next, true);
+    turn(next);
     scrub = null;
     near();
   } else {
     if (Math.abs(scrollY - settled.top) > 2) takeAnchor(pieceAt(readingLine()));
     if (next !== key) {
       lens.stop();
-      turn(next, true, 700);
+      drawBack();
+      turn(next, 700);
       near();
     }
   }
@@ -461,7 +498,7 @@ function drawPlace() {
 let drawing = 0;
 const redraw = () => { drawing ||= requestAnimationFrame(() => { drawing = 0; drawPlace(); }); };
 addEventListener('scroll', () => { hidePeek(); redraw(); }, { passive: true });
-addEventListener('resize', redraw);
+addEventListener('resize', () => { if (doc) fitWidth(); redraw(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 
 function point(s) {
@@ -516,7 +553,7 @@ help.onclick = (e) => { if (e.target === help) help.close(); };
 // ---- gestures
 
 const levels = document.querySelector('.levels');
-levels.onclick = (e) => { if (e.target.dataset.key) zoomTo(e.target.dataset.key); };
+levels.onclick = (e) => { if (e.target.dataset.key) zoomTo(e.target.dataset.key, null, readingLine(), true); };
 
 text.onclick = (e) => {
   const s = e.target.closest('.s');
@@ -584,7 +621,7 @@ addEventListener('gesturechange', (e) => {
 addEventListener('keydown', (e) => {
   if (!doc || help.open || e.ctrlKey || e.metaKey || e.altKey) return;
   const to = { 1: 'tldr', 2: 'nenm', 3: 'fidr' }[e.key];
-  if (to) zoomTo(to);
+  if (to) zoomTo(to, null, readingLine(), true);
   else if (e.key === '+' || e.key === '=') zoomTo(stepFrom(stopsOf(doc), key, 1));
   else if (e.key === '-') zoomTo(stepFrom(stopsOf(doc), key, -1));
   else if (e.key === 'c') copy();
