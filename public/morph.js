@@ -102,13 +102,8 @@ export function pose(item, t, focus) {
   return { x: mix(a.x, b.x + b.w / 2, e) - (b.w * s) / 2, y: mix(a.y, b.y, e), scale: s, alpha: (p - 0.3) / 0.7 };
 }
 
-/** how wide to set a whole text made small, and in how many columns, so its lines never get endless */
-export function spread(words, wide, room) {
-  const far = clamp(Math.log(words / 400) / Math.log(15));
-  const full = wide + Math.max(0, room - wide) * far;
-  const columns = full < 600 || words < 6000 ? 1 : words < 20000 ? 2 : words < 50000 ? 3 : 4;
-  return { wide: Math.round(full), columns };
-}
+/** in how many columns to set a whole text made small, so its lines never get endless */
+export const columnsFor = (words, wide) => (wide < 600 || words < 6000 ? 1 : words < 20000 ? 2 : words < 50000 ? 3 : 4);
 
 /** where the sheet lies: it grows or shrinks with the text under it */
 export const sheetAt = (a, b, t) => ({ x: mix(a.x, b.x, ease(t)), y: mix(a.y, b.y, ease(t)), w: mix(a.w, b.w, ease(t)), h: mix(a.h, b.h, ease(t)) });

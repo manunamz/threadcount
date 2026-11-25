@@ -177,6 +177,7 @@ test('a long text lies whole and small under the glass until it is let go', asyn
   await at(0.3);
   await page.mouse.down();
   const sizes = [];
+  const widths = new Set();
   for (const p of [0.97, 0.8, 0.65]) {
     await at(p);
     await page.waitForTimeout(500);
@@ -185,7 +186,9 @@ test('a long text lies whole and small under the glass until it is let go', asyn
     assert.ok(seen.low < 800, `${held} ends at ${seen.low}`);
     assert.ok(Math.abs(seen.words - held) / held < 0.2, `${held}: ${seen.words}`);
     sizes.push(seen.size);
+    widths.add(await page.evaluate(() => document.querySelector('#glass').offsetWidth));
   }
+  assert.equal(widths.size, 1, [...widths].join());
   assert.ok(sizes[0] < 6 && sizes[0] < sizes[1] && sizes[1] < sizes[2], String(sizes));
   await page.mouse.up();
   await rested();

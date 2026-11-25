@@ -1,5 +1,5 @@
 // The sheet of glass: the words of the page are drawn on a canvas under it while they change.
-import { MAG, bend, page, pair, pairSizes, pose, sheetAt, spread } from './morph.js';
+import { MAG, bend, columnsFor, page, pair, pairSizes, pose, sheetAt } from './morph.js';
 
 const canvas = document.querySelector('#stage');
 const glass = document.querySelector('#glass');
@@ -71,9 +71,9 @@ function guess(e, each) {
   let at = 0;
   let x = lines[0].left;
   for (const t of words) {
+    if (x + (t.length * wide) / 2 > lines[at].right && at < lines.length - 1) x = lines[++at].left;
     const w = Math.min(t.length * wide, lines[at].width);
-    if (x + w / 2 > lines[at].right && at < lines.length - 1) x = lines[++at].left;
-    each({ text: t, x, y: lines[at].top + lines[at].height * 0.75, w });
+    each({ text: t, x: Math.max(lines[at].left, Math.min(x, lines[at].right - w)), y: lines[at].top + lines[at].height * 0.75, w });
     x += w + wide;
   }
 }
@@ -103,10 +103,9 @@ export function shrunk(pieceOf) {
   const room = innerHeight - head - (flat ? 140 : 72);
   let size = was;
   if (text.offsetHeight <= room) { article.style.paddingTop = pad; return null; }
-  const { wide, columns } = spread(text.textContent.split(/\s+/).length, text.offsetWidth, flat ? 0 : innerWidth - 344);
-  const set = article.style.maxWidth;
+  const wide = text.offsetWidth;
+  const columns = columnsFor(text.textContent.split(/\s+/).length, wide);
   article.classList.add('small');
-  article.style.maxWidth = `${wide + 40}px`;
   const fit = (n) => {
     text.style.columnCount = n === 1 ? '' : n;
     for (let i = 0; i < 4; i++) {
@@ -125,7 +124,6 @@ export function shrunk(pieceOf) {
   const seen = capture(pieceOf, true);
   text.style.fontSize = '';
   text.style.columnCount = '';
-  article.style.maxWidth = set;
   article.style.paddingTop = pad;
   article.classList.remove('small');
   scrollTo({ top, behavior: 'instant' });
