@@ -1,0 +1,279 @@
+// The sheet of glass: the words of the page are drawn on a canvas under it while they change.
+import { MAG, bend, page, pair, pairSizes, pose, sheetAt } from './morph.js';
+
+const canvas = document.querySelector('#stage');
+const glass = document.querySelector('#glass');
+const article = document.querySelector('article');
+const text = document.querySelector('#text');
+const ctx = canvas.getContext('2d');
+
+let frame = 0;
+let pause = 0;
+let kept = false;
+let heldAt = 0; // the scroll position the drawing stands for
+
+let whole = null; // the page that is under the glass, if it is a small one
+let queued = null; // the run to follow this one
+
+let lift = 0; // how far down the glass is, 1 on the text
+
+// ---- what is on the page
+
+/** the words in and near the window, where they stand, and the pieces they belong to */
+export function capture(pieceOf, small = false) {
+  const words = [];
+  const rects = new Map();
+  const pad = innerHeight * 0.3;
+  for (const e of article.querySelectorAll('.head h1, .head p, [data-block], [data-sentence]')) {
+    const box = e.getBoundingClientRect();
+    const piece = pieceOf(e);
+    rects.set(piece, { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, h: box.height });
+    if (box.bottom < -pad || box.top > innerHeight + pad || !box.width) continue;
+    const css = getComputedStyle(e);
+    const font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    ctx.font = font;
+    const m = ctx.measureText('x');
+    const tall = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+    const mine = [];
+    if (small && text.contains(e) && parseFloat(css.fontSize) < 8) {
+      guess(e, (w) => mine.push({ ...w, size: parseFloat(css.fontSize), font, color: css.color, piece }));
+      mine.forEach((w, i) => { w.i = i; w.at = i / mine.length; words.push(w); });
+      continue;
+    }
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walk.nextNode()) {
+      for (const hit of walk.currentNode.data.matchAll(/\S+/g)) {
+        range.setStart(walk.currentNode, hit.index);
+        range.setEnd(walk.currentNode, hit.index + hit[0].length);
+        const r = range.getBoundingClientRect();
+        mine.push({ text: hit[0], x: r.left, y: r.top + (m.fontBoundingBoxAscent * r.height) / tall, w: r.width, size: parseFloat(css.fontSize), font, color: css.color, piece });
+      }
+    }
+    mine.forEach((w, i) => { w.i = i; w.at = i / mine.length; });
+    words.push(...mine.filter((w) => w.y > -pad && w.y < innerHeight + pad));
+  }
+  return page(words, rects, innerHeight);
+}
+
+/** roughly where an element's words stand: asking about each takes too long when all are in the window */
+function guess(e, each) {
+  const range = document.createRange();
+  range.selectNodeContents(e);
+  const lines = [...range.getClientRects()].filter((r) => r.width);
+  if (!lines.length) return;
+  const words = e.textContent.match(/\S+/g) ?? [];
+  const wide = lines.reduce((n, r) => n + r.width, 0) / Math.max(1, words.reduce((n, w) => n + w.length + 1, -1));
+  let at = 0;
+  let x = lines[0].left;
+  for (const t of words) {
+    const w = Math.min(t.length * wide, lines[at].width);
+    if (x + w / 2 > lines[at].right && at < lines.length - 1) x = lines[++at].left;
+    each({ text: t, x, y: lines[at].top + lines[at].height * 0.75, w });
+    x += w + wide;
+  }
+}
+
+/** the whole text, small enough to lie in the window; null when it does at reading size. The page is left as it was. */
+export function shrunk(pieceOf) {
+  const top = scrollY;
+  const was = parseFloat(getComputedStyle(text).fontSize);
+  // from where the text begins, scrolled to the top
+  const head = text.getBoundingClientRect().top - article.getBoundingClientRect().top;
+  const room = innerHeight - head - (matchMedia('(max-width: 64rem)').matches ? 140 : 72);
+  let size = was;
+  if (text.offsetHeight <= room) return null;
+  article.classList.add('small');
+  for (let i = 0; i < 4; i++) {
+    const tall = text.offsetHeight;
+    if (tall <= room && tall > room * 0.88) break;
+    size = Math.max(0.8, Math.min(was, size * Math.sqrt((room * 0.95) / tall)));
+    text.style.fontSize = `${size}px`;
+  }
+  scrollTo({ top: 0, behavior: 'instant' });
+  const seen = capture(pieceOf, true);
+  text.style.fontSize = '';
+  article.classList.remove('small');
+  scrollTo({ top, behavior: 'instant' });
+  return seen;
+}
+
+/** the sheet that covers a page's text in the window */
+function sheet(seen) {
+  const box = article.getBoundingClientRect();
+  const x = Math.max(8, box.left - 24);
+  const ys = seen.words.map((w) => w.y).filter((y) => y > 78 && y < innerHeight);
+  const foot = innerHeight - (matchMedia('(max-width: 64rem)').matches ? 84 : 16);
+  const y = Math.max(78, Math.min(...ys, foot - 120) - 44);
+  // text that runs on past the window takes the glass with it
+  const last = Math.max(...ys, 0) + 40;
+  const low = last > foot ? innerHeight + 60 : last;
+  return { x, y, w: Math.min(innerWidth - 8, box.right + 24) - x, h: Math.max(90, low - y) };
+}
+
+/** what it takes to turn one page into another, spreading from a height in the window */
+export function plan(from, to, kin, y) {
+  const [a, b] = [sheet(from), sheet(to)];
+  const top = Math.min(a.y, b.y);
+  const bottom = Math.max(a.y + a.h, b.y + b.h);
+  const fy = Math.max(top, Math.min(bottom, y));
+  return { items: pair(from, to, kin), a, b, focus: { x: a.x + a.w / 2, y: fy, far: Math.max(fy - top, bottom - fy, 120) } };
+}
+
+/** what it takes to bring a small page up to reading size, or back: all of it at once */
+export function planSizes(small, full, out = false) {
+  const items = pairSizes(small, full);
+  const [a, b] = [sheet(small), sheet(full)];
+  const focus = { x: 0, y: 0, far: Infinity };
+  return out ? { items: items.map((i) => ({ ...i, a: i.b, b: i.a })), a: b, b: a, focus } : { items, a, b, focus };
+}
+
+// ---- drawing
+
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round(innerWidth * d);
+  const h = Math.round(innerHeight * d);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  return d;
+}
+
+const widths = new Map();
+function letters(w) {
+  const id = `${w.font}|${w.text}`;
+  let out = widths.get(id);
+  if (!out) {
+    if (widths.size > 8000) widths.clear();
+    ctx.font = w.font;
+    let n = '';
+    out = [...w.text].map((ch) => {
+      const x = ctx.measureText(n).width;
+      n += ch;
+      return { ch, x, w: ctx.measureText(ch).width };
+    });
+    widths.set(id, out);
+  }
+  return out;
+}
+
+/** one word; by the edge of the glass it goes letter by letter, so lines curve */
+function put(w, at, g, mag, d) {
+  ctx.globalAlpha = at.alpha;
+  ctx.fillStyle = w.color;
+  ctx.font = w.font;
+  const up = w.size * at.scale * 0.3;
+  const wide = (w.w * at.scale) / 2;
+  const mid = { x: at.x + wide, y: at.y - up };
+  const drawn = w.size * at.scale;
+  // too small to read: a thread, as good and far quicker
+  if (drawn < 4.5) {
+    const b = bend(mid.x, mid.y, g, lift, mag);
+    ctx.globalAlpha = at.alpha * 0.55;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.fillRect(b.x - wide * b.m, b.y - drawn * 0.22, 2 * wide * b.m, Math.max(0.5, drawn * 0.44));
+    return;
+  }
+  const far = Math.max(Math.abs((2 * (mid.x - g.x)) / g.w - 1) + (2 * wide) / g.w, Math.abs((2 * (mid.y - g.y)) / g.h - 1));
+  if (far < 0.75 || far > 1.1 || lift < 0.02) {
+    const b = bend(mid.x, mid.y, g, lift, mag);
+    const s = at.scale * b.m;
+    ctx.setTransform(d * s, 0, 0, d * s, d * (b.x - wide * b.m), d * (b.y + up * b.m));
+    ctx.fillText(w.text, 0, 0);
+    return;
+  }
+  for (const l of letters(w)) {
+    const half = (l.w * at.scale) / 2;
+    const b = bend(at.x + l.x * at.scale + half, at.y - up, g, lift, mag);
+    const s = at.scale * b.m;
+    ctx.setTransform(d * s, 0, 0, d * s, d * (b.x - half * b.m), d * (b.y + up * b.m));
+    ctx.fillText(l.ch, 0, 0);
+  }
+}
+
+function lay(g) {
+  Object.assign(glass.style, { left: `${g.x}px`, top: `${g.y}px`, width: `${g.w}px`, height: `${g.h}px` });
+  glass.classList.add('on');
+}
+
+function paint(run, t) {
+  const d = size();
+  const g = sheetAt(run.a, run.b, t);
+  // narrow screens have less room to enlarge into
+  const mag = Math.min(MAG, Math.min(MAG, 1 + Math.max(0, g.w - 340) / 4000));
+  for (const i of run.items) {
+    const at = pose(i, t, run.focus);
+    if (at && at.y > -60 && at.y < innerHeight + 60) put(i.kind === 'leave' ? i.a : i.b, at, g, mag, d);
+  }
+  lay(g);
+}
+
+// ---- runs
+
+/** cut whatever is running short; the page underneath is already right */
+export function stop() {
+  cancelAnimationFrame(frame);
+  clearTimeout(pause);
+  frame = 0;
+  whole = null;
+  queued = null;
+  size();
+  lift = 0;
+  glass.classList.remove('on');
+  article.classList.remove('morph');
+  canvas.hidden = true;
+}
+
+function begin() {
+  stop();
+  canvas.hidden = false;
+  heldAt = scrollY;
+}
+
+/** run a plan: the glass comes down, the words change, and it lifts, unless it is kept down */
+export function play(run, { length = 950, keep = false, small = null } = {}) {
+  const low = lift;
+  begin();
+  whole = small;
+  kept = keep;
+  lift = low;
+  article.classList.add('morph');
+  const down = keep ? 0 : 160 * (1 - low);
+  const up = 260;
+  const start = performance.now();
+  let rose = 0;
+  const soft = (p) => p * p * (3 - 2 * p);
+  const step = (now) => {
+    const at = Math.max(0, now - start);
+    const p = Math.max(0, Math.min(1, (at - down) / length));
+    if (p === 1 && queued) {
+      const go = queued;
+      paint(run, 1);
+      pause = setTimeout(() => play(go, { length: 1100 }), 180);
+      return;
+    }
+    if (p === 1 && !kept && !rose) rose = now;
+    const off = rose ? (now - rose) / up : 0;
+    if (rose) lift = soft(Math.max(0, 1 - off));
+    else lift = Math.max(lift, low + (1 - low) * soft(Math.min(1, at / 160)));
+    paint(run, p);
+    if (rose) glass.classList.remove('on');
+    if (off >= 1) stop();
+    else frame = requestAnimationFrame(step);
+  };
+  step(start);
+}
+
+/** the hand is off: the glass may lift when the words have settled */
+export const release = () => { kept = false; };
+
+/** the small page under the glass, if there is one */
+export const small = () => whole;
+
+/** what to play once the words have settled */
+export const follow = (run) => { queued = run; };
+
+// reading on, or turning the phone, ends the show
+addEventListener('scroll', () => { if (article.classList.contains('morph') && Math.abs(scrollY - heldAt) > 2) stop(); }, { passive: true });
+addEventListener('resize', () => { if (article.classList.contains('morph')) stop(); });

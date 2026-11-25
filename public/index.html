@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>threadcount</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="shelf" hidden>
+  <header>
+    <h1>threadcount</h1>
+    <p>Read anything at one sentence, one paragraph, or all the way down.</p>
+  </header>
+  <form id="add">
+    <label for="input">A link, or the text itself</label>
+    <textarea id="input" rows="4" placeholder="https://arxiv.org/abs/1706.03762"></textarea>
+    <div class="row">
+      <button class="primary" id="submit">Open</button>
+      <label class="button" for="file">Choose a file</label>
+      <input type="file" id="file" accept=".pdf,.epub,.html,.htm,.md,.markdown,.txt">
+      <span class="hint">PDF, EPUB, HTML, Markdown or text. You can drop one anywhere.</span>
+    </div>
+    <div class="row tries"><span class="hint">Or try</span>
+      <button type="button" data-url="https://arxiv.org/abs/1706.03762">Attention Is All You Need</button>
+      <button type="button" data-url="https://www.inkandswitch.com/essay/local-first/">Local-first software</button>
+      <button type="button" data-url="https://paulgraham.com/greatwork.html">How to Do Great Work</button>
+    </div>
+    <p id="addMsg" role="status"></p>
+  </form>
+  <section>
+    <h2>Library</h2>
+    <ul id="docs"></ul>
+  </section>
+</main>
+
+<div id="reader" hidden>
+  <header class="bar">
+    <a href="#" class="back">Library</a>
+    <div class="levels" role="group" aria-label="Zoom level">
+      <button data-key="tldr" title="too long; didn't read: one sentence (1)">tldr</button>
+      <button data-key="nenm" title="not enough need more: one paragraph (2)">nenm</button>
+      <button data-key="fidr" title="f#@$! it, down the rabbit hole: the full source (3)">fidr</button>
+    </div>
+    <div class="right">
+      <button id="count" title="Type a word count (w)"></button>
+      <input id="want" inputmode="numeric" aria-label="Word count" hidden>
+      <button id="copy" title="Copy this level (c)">Copy</button>
+      <button id="helpOpen" title="Ways to zoom (?)" aria-label="Ways to zoom">?</button>
+    </div>
+  </header>
+  <aside id="gauge" role="slider" tabindex="0" aria-label="Words" aria-valuemin="10">
+    <div class="track"></div>
+    <div class="thumb"><output></output></div>
+  </aside>
+  <article>
+    <div class="head"><h1 id="title"></h1><p id="by"></p></div>
+    <div id="text" tabindex="-1"></div>
+  </article>
+  <canvas id="stage" aria-hidden="true" hidden></canvas>
+  <div id="glass" aria-hidden="true"></div>
+  <canvas id="map" aria-hidden="true"></canvas>
+  <div id="peek" role="tooltip" hidden><q></q><span></span></div>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Ways to zoom</h2>
+    <dl>
+      <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>tldr, nenm, fidr</dd>
+      <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>one level in or out. Pinch or ctrl scroll does the same, about the pointer.</dd>
+      <dt>Click a sentence</dt><dd>go to the passage it came from. Rest on it to peek.</dd>
+      <dt>Drag the gauge</dt><dd>any word count. The text follows as lifted sentences; let go and it is written at that length.</dd>
+      <dt>Click the map</dt><dd>go to that place in the source. Colored bars are what this level draws on.</dd>
+      <dt><kbd>w</kbd></dt><dd>type a word count</dd>
+      <dt><kbd>c</kbd></dt><dd>copy this level</dd>
+      <dt><kbd>Esc</kbd></dt><dd>cancel what is being written</dd>
+    </dl>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+  <div id="status" role="status" hidden><span></span><button>Cancel</button></div>
+</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
