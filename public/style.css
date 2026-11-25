@@ -1,9 +1,9 @@
-/* a borehole under glass: the gauge runs from the surface (one sentence) down to the source */
+/* indigo thread on linen, under a glass whose edge parts the light: warm toward the lamp, cool away */
 :root {
-  --ground: #f1f4f3; --raised: #ffffff; --ink: #18211f; --soft: #5c6a66; --line: #cfd8d5;
-  --deep: #14606b; --on-deep: #ffffff; --mark: #f6dfa0; --lit: #d99a1e;
-  --pane: rgb(255 255 255 / .5); --sheen: rgb(255 255 255 / .3); --bevel: rgb(90 190 196 / .14); --rim: rgb(255 255 255 / .95); --edge: rgb(24 60 64 / .16); --cast: rgb(24 60 64 / .16);
-  --tint-a: #bfe3e2; --tint-b: #f5e3c4;
+  --ground: #f3efe6; --raised: #fffdf8; --ink: #22232e; --soft: #615f68; --line: #d8d1c2;
+  --deep: #2f3e7a; --on-deep: #ffffff; --mark: #f3cfc4; --lit: #b4553f;
+  --pane: rgb(255 255 255 / .5); --sheen: rgb(255 255 255 / .34); --warm: rgb(214 120 96 / .2); --cool: rgb(70 92 190 / .22); --rim: rgb(255 255 255 / .95); --edge: rgb(34 35 46 / .17); --cast: rgb(34 35 46 / .2);
+  --tint-a: #e9e3f0; --tint-b: #f2e4cf;
   --read: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, serif;
   --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
   --fig: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -11,17 +11,17 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #101817; --raised: #18221f; --ink: #dfe7e4; --soft: #8fa09b; --line: #2c3a37;
-    --deep: #6fc0c9; --on-deep: #0c1a1c; --mark: #54471c; --lit: #e9b54a;
-    --pane: rgb(44 66 64 / .42); --sheen: rgb(190 240 236 / .09); --bevel: rgb(120 215 220 / .1); --rim: rgb(220 255 252 / .3); --edge: rgb(190 235 232 / .16); --cast: rgb(0 0 0 / .45);
-    --tint-a: #12393c; --tint-b: #33291a;
+    --ground: #14161f; --raised: #1f2230; --ink: #ece5d6; --soft: #a5a1a8; --line: #343848;
+    --deep: #a9b6f5; --on-deep: #14161f; --mark: #57323a; --lit: #e58f78;
+    --pane: rgb(44 48 66 / .5); --sheen: rgb(255 255 255 / .08); --warm: rgb(224 140 112 / .24); --cool: rgb(120 142 240 / .28); --rim: rgb(255 255 255 / .28); --edge: rgb(255 255 255 / .15); --cast: rgb(0 0 0 / .5);
+    --tint-a: #1e2338; --tint-b: #262129;
   }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--ground); color: var(--ink); font: 16px/1.5 var(--ui); }
 body { margin: 0; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(60vmax 50vmax at 8% 0%, var(--tint-a), transparent 70%), radial-gradient(60vmax 50vmax at 100% 100%, var(--tint-b), transparent 70%); opacity: .65; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(60vmax 50vmax at 8% 0%, var(--tint-a), transparent 70%), radial-gradient(60vmax 50vmax at 100% 100%, var(--tint-b), transparent 70%); opacity: .35; }
 .bar, #status, #peek, #help, #docs li, .button, button, #add textarea, .thumb output {
   background: var(--pane); border: 1px solid var(--edge);
   -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
@@ -104,7 +104,7 @@ article.small #text pre { font-size: .85em; padding: 1em; }
 }
 #glass.on { opacity: 1; visibility: visible; transform: none; }
 /* a bevel, by light alone: blurring the page behind it every frame costs half of them */
-#glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 8px solid var(--bevel); border-top-color: var(--sheen); border-left-color: var(--sheen); filter: blur(3px); }
+#glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 6px solid; border-color: var(--warm) var(--cool) var(--cool) var(--warm); filter: blur(3px); }
 
 #gauge { --p: 0; position: fixed; z-index: 2; left: 0; top: 4.5rem; bottom: 0; width: 8rem; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
 #gauge:focus-visible { outline-offset: -4px; }
