@@ -20,6 +20,9 @@ let lift = 0; // how far down the glass is, 1 on the text
 
 // ---- what is on the page
 
+// a word, or as much of one as a line can break after
+const PART = /[^\s\-\u2013\u2014]+[\-\u2013\u2014]*|[\-\u2013\u2014]+/g;
+
 /** the words in and near the window, where they stand, and the pieces they belong to */
 export function capture(pieceOf, small = false) {
   const words = [];
@@ -44,7 +47,7 @@ export function capture(pieceOf, small = false) {
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     while (walk.nextNode()) {
-      for (const hit of walk.currentNode.data.matchAll(/\S+/g)) {
+      for (const hit of walk.currentNode.data.matchAll(PART)) {
         range.setStart(walk.currentNode, hit.index);
         range.setEnd(walk.currentNode, hit.index + hit[0].length);
         const r = range.getBoundingClientRect();
@@ -63,7 +66,7 @@ function guess(e, each) {
   range.selectNodeContents(e);
   const lines = [...range.getClientRects()].filter((r) => r.width);
   if (!lines.length) return;
-  const words = e.textContent.match(/\S+/g) ?? [];
+  const words = e.textContent.match(PART) ?? [];
   const wide = lines.reduce((n, r) => n + r.width, 0) / Math.max(1, words.reduce((n, w) => n + w.length + 1, -1));
   let at = 0;
   let x = lines[0].left;
