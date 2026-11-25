@@ -89,13 +89,19 @@ export function shrunk(pieceOf) {
   const set = article.style.maxWidth;
   article.classList.add('small');
   article.style.maxWidth = `${wide + 40}px`;
-  text.style.columnCount = columns === 1 ? '' : columns;
-  for (let i = 0; i < 4; i++) {
-    const tall = text.offsetHeight;
-    if (tall <= room && tall > room * 0.88) break;
-    size = Math.max(0.8, Math.min(was, size * Math.sqrt((room * 0.95) / tall)));
-    text.style.fontSize = `${size}px`;
-  }
+  const fit = (n) => {
+    text.style.columnCount = n === 1 ? '' : n;
+    for (let i = 0; i < 4; i++) {
+      const tall = text.offsetHeight;
+      if (tall <= room && tall > room * 0.88) break;
+      size = Math.max(0.8, Math.min(was, size * Math.sqrt((room * 0.95) / tall)));
+      text.style.fontSize = `${size}px`;
+    }
+  };
+  fit(columns);
+  // many short paragraphs leave most of the sheet bare: more columns, then
+  const filled = (text.textContent.length * 0.78 * size * size) / (wide * room);
+  if (!flat && filled < 0.5 && columns < 5) fit(Math.min(5, Math.ceil(columns * Math.min(2, 0.8 / filled))));
   scrollTo({ top: 0, behavior: 'instant' });
   const seen = capture(pieceOf, true);
   text.style.fontSize = '';
