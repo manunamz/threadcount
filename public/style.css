@@ -5,6 +5,7 @@
   --pane: rgb(255 255 255 / .5); --weave: rgb(47 62 122 / .045); --warp: #c9bfa9; --selvedge: rgb(47 62 122 / .32); --rim: rgb(255 255 255 / .95); --edge: rgb(34 35 46 / .17); --cast: rgb(34 35 46 / .2);
   --linen: repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 3px), var(--raised);
   --selvedges: repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) left / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) right / 9px 100% no-repeat;
+  --wound: repeating-linear-gradient(0deg, color-mix(in srgb, var(--on-deep) 14%, transparent) 0 1px, transparent 1px 3px), var(--deep);
   --tint-a: #e9e3f0; --tint-b: #f2e4cf;
   --read: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, serif;
   --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
@@ -62,6 +63,17 @@ a { color: var(--deep); }
 #docs b { font: 600 1.1rem/1.3 var(--read); display: block; }
 #docs span { display: block; color: var(--soft); font-size: .9rem; }
 #docs button { font-size: .8rem; padding: .2rem .6rem; }
+/* the shelf in the same cloth: each source a swatch, buttons squared off, the one to press wound in indigo */
+#shelf button, #shelf .button, #add textarea, #docs li { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 2px 6px -3px var(--cast); }
+#shelf button, #shelf .button { border-radius: 4px; background: var(--raised); }
+#shelf .primary { background: var(--wound); color: var(--on-deep); border-color: var(--deep); }
+#add textarea { border-radius: 6px; background: var(--linen); }
+#docs li { border-radius: 6px; background: var(--linen); padding-inline: 1.5rem; }
+#docs li:not(.hint)::before, #docs li:not(.hint)::after { content: ""; position: absolute; pointer-events: none; }
+#docs li:not(.hint)::before { inset: 0 2px; background: var(--selvedges); }
+#docs li:not(.hint)::after { inset: 5px 14px; border-block: 1px dashed var(--selvedge); }
+#docs li:has(a:hover) { box-shadow: 0 12px 30px -12px var(--cast); }
+#docs a::after { border-radius: 6px; }
 body.drop { outline: 3px dashed var(--deep); outline-offset: -8px; min-height: 100vh; }
 
 /* the bar is a band of the swatch's linen: selvedge at its ends, a running stitch along top and bottom */
@@ -98,7 +110,7 @@ kbd { font: .8rem var(--fig); border: 1px solid var(--edge); border-radius: 6px;
 .levels svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .levels button:active:not(:disabled) { transform: scale(.95); }
 /* the level you are at is wound in indigo thread */
-.levels [aria-pressed="true"] { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--on-deep) 14%, transparent) 0 1px, transparent 1px 3px), var(--deep); color: var(--on-deep); box-shadow: 0 2px 6px -2px var(--cast); }
+.levels [aria-pressed="true"] { background: var(--wound); color: var(--on-deep); box-shadow: 0 2px 6px -2px var(--cast); }
 
 /* words are drawn here while they change, over the swatch */
 #stage { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
