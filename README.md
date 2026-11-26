@@ -33,6 +33,12 @@ Takes a link (article, arXiv, PDF, EPUB or plain text), pasted text, or a file. 
 | `c`, `?` | copy this level, help |
 | Esc | cancel |
 
+## Static demo
+
+`npm run build:static` builds `dist/`: the reader with no server, and the sample sources in `demo/` (three public-domain essays from Project Gutenberg, written ahead of time at a few lengths). It can't open new sources or write new lengths; any other length is lifted from the source. `netlify.toml` builds and publishes it.
+
+To change the samples, open them in the app and copy their files from `data/` to `demo/`.
+
 ## How it works
 
 `src/ingest.js` turns a source into numbered blocks, in code. `src/summarize.js` asks for levels whose sentences cite block numbers, checks them (real passages, one sentence for tldr, length), and retries once. Over 400k characters, the source is first condensed in pieces to a digest whose sentences keep their links. Levels are cached per source, so each is paid for once. `public/zoom.js` is the zoom's arithmetic. `public/morph.js` decides which word becomes which (by the same links) and `public/lens.js` draws it on a canvas over a linen swatch, weaving words too small to read in as threads; the page underneath is already the new level, so anything can cut the show short.

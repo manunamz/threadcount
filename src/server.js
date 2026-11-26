@@ -3,7 +3,8 @@ import { readFile, readdir, writeFile, mkdir, rename, unlink } from 'node:fs/pro
 import { join, extname, dirname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ingestFile, ingestText, ingestUrl } from './ingest.js';
-import { MOST_WORDS, quickly, summarize, targets } from './summarize.js';
+import { quickly, summarize, targets } from './summarize.js';
+import { shelf, view } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(here, '..', 'public');
@@ -72,8 +73,6 @@ async function jsonOf(req) {
   try { return JSON.parse(await bytesOf(req)); } catch (err) { throw err instanceof Bad ? err : new Bad('Unreadable JSON.'); }
 }
 
-const view = ({ digest, ...doc }) => ({ ...doc, targets: targets(doc.words), mostWords: Math.min(MOST_WORDS, Math.floor(doc.words * 0.6)) });
-
 async function add(res, getting) {
   let doc;
   try { doc = await getting; } catch (err) { throw new Bad(err.message); }
@@ -133,8 +132,7 @@ async function handle(req, res) {
   if (at === 'GET /api/docs') {
     return send(res, 200, {
       engine: engineName,
-      docs: [...docs.values()].sort((a, b) => b.createdAt - a.createdAt)
-        .map(({ id, title, author, words, levels }) => ({ id, title, author, words, tldr: levels.tldr?.paragraphs[0][0].text ?? '' })),
+      docs: shelf(docs.values()),
     });
   }
   if (at === 'POST /api/docs') {

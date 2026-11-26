@@ -1,0 +1,7 @@
+# The static demo: the reader with the sample sources in demo/, no server and no model.
+[build]
+  command = "npm run build:static"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

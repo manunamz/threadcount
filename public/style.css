@@ -40,6 +40,7 @@ a { color: var(--deep); }
 #shelf h1 { font: 600 3rem/1 var(--read); margin: 0 0 .5rem; }
 #shelf h2 { font-size: 1rem; margin: 0 0 .5rem; }
 #shelf header p { margin: 0; color: var(--soft); }
+#demo { margin: 0; padding: 1rem 1.25rem; background: var(--linen); border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 2px 6px -3px var(--cast); }
 #add { display: grid; gap: .75rem; }
 #add textarea { font: 1rem/1.5 var(--ui); color: inherit; border-radius: 14px; padding: .75rem; resize: vertical; width: 100%; }
 .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }

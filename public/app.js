@@ -9,6 +9,8 @@ const article = $('article');
 const gauge = $('#gauge');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const flat = matchMedia('(max-width: 64rem)');
+// built for a static host: the sample library as files, and nothing that writes
+const STATIC = Boolean(document.querySelector('meta[name="threadcount-static"]'));
 const minutes = (n) => (n < 240 ? `${Math.max(5, Math.ceil(n / 4 / 5) * 5)} sec` : n < 14400 ? `${Math.round(n / 240)} min` : `${Math.round(n / 14400)} hr`);
 const fmt = (n) => Math.round(n).toLocaleString('en');
 
@@ -28,6 +30,10 @@ function el(tag, props = {}, ...kids) {
 }
 
 async function api(path, { json, ...opts } = {}) {
+  if (STATIC) {
+    if (json || opts.method) throw new Error('This demo cannot write. Run threadcount on your own machine for that.');
+    path = `${path.slice(1)}.json`;
+  }
   if (json) Object.assign(opts, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(json) });
   const res = await fetch(path, opts);
   const body = await res.json().catch(() => ({}));
@@ -56,7 +62,7 @@ async function showShelf() {
       showShelf();
     };
     return el('li', {}, el('a', { href: `#${d.id}` }, el('b', { textContent: d.title }),
-      d.tldr ? el('span', { textContent: d.tldr }) : '', el('small', { textContent: `${fmt(d.words)} words, ${minutes(d.words)}${d.author ? `, ${d.author.length > 60 ? `${d.author.slice(0, 60).replace(/,?\s+\S*$/, '')}…` : d.author}` : ''}` })), remove);
+      d.tldr ? el('span', { textContent: d.tldr }) : '', el('small', { textContent: `${fmt(d.words)} words, ${minutes(d.words)}${d.author ? `, ${d.author.length > 60 ? `${d.author.slice(0, 60).replace(/,?\s+\S*$/, '')}…` : d.author}` : ''}` })), STATIC ? '' : remove);
   }));
   if (!docs.length) $('#docs').append(el('li', { className: 'hint', textContent: 'What you open is kept here.' }));
 }
@@ -84,6 +90,7 @@ $('#add').onsubmit = (e) => {
   const v = $('#input').value.trim();
   if (v) add(api('/api/docs', { json: /^(https?:\/\/\S+|[\w-]+(\.[\w-]+)+(\/\S*)?)$/i.test(v) ? { url: v } : { text: v } }));
 };
+if (STATIC) { $('#add').hidden = true; $('#demo').hidden = false; }
 for (const b of document.querySelectorAll('.tries button')) b.onclick = () => { $('#input').value = b.dataset.url; $('#submit').focus(); };
 $('#file').onchange = (e) => { if (e.target.files[0]) addFile(e.target.files[0]); };
 addEventListener('dragover', (e) => { if (!$('#shelf').hidden) { e.preventDefault(); document.body.classList.add('drop'); } });
@@ -119,6 +126,7 @@ async function showDoc(id, wantKey, wantBlock) {
 
 /** the two standing levels, if they are not written yet */
 async function fill() {
+  if (STATIC) return;
   const missing = ['tldr', 'nenm'].filter((k) => doc.targets[k] && !doc.levels[k]);
   if (missing.length) await ask({}, 'Writing tldr and nenm. The full text is here meanwhile.', (moved) => { if (!moved && !scrub) change('tldr', null, false); });
 }
@@ -442,6 +450,7 @@ function settle(n = held) {
   history.replaceState(null, '', `#${doc.id}/${key}/${anchor}`);
   draw();
   if (next !== draft || n > doc.mostWords || n < 10) return;
+  if (STATIC) return say('Lifted from the source. Only the lengths marked on the gauge are written in this demo.', 'OK', quiet);
   ask({ words: n }, `Lifted from the source for now. Writing it at ${fmt(n)} words…`, () => {
     if (key === next && !scrub) change(doc.levels[`w${n}`].words < doc.words ? `w${n}` : 'fidr');
     keepDraft(key === next ? next : null);
