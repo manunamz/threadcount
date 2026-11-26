@@ -2,9 +2,7 @@
 
 [![underhood: mech and magic](https://underhood-badge.netlify.app/badges/fully-loaded.svg)](https://underhood-badge.netlify.app)
 
-[![Demo: opening Mill's On Liberty, switching between tldr, nenm and fidr, holding the gauge so the whole essay shrinks into threads and back, then following a sentence to its source](media/demo.webp)](media/demo.mp4)
-
-The animation above plays inline; click it for the full video.
+[![Demo: opening Ada Lovelace's notes on the Analytical Engine, switching between tldr, nenm and fidr, holding the gauge so the whole text shrinks into threads and back, then following a sentence to its source](media/demo.webp)](media/demo.mp4)
 
 Semantic zoom for text. Point it at a source and read it at any size:
 
@@ -37,7 +35,7 @@ Takes a link (article, arXiv, PDF, EPUB or plain text), pasted text, or a file. 
 
 ## Static demo
 
-`npm run build:static` builds `dist/`, which `netlify.toml` builds and publishes. `yarn demo` (or `npm run demo`) builds it and serves it at http://localhost:4328, as Netlify would. It is the reader with no server, and the sample sources in `demo/`: three public-domain essays from Project Gutenberg, written ahead of time at a few lengths. Any other length is lifted from the source.
+`npm run build:static` builds `dist/`, which `netlify.toml` builds and publishes. `yarn demo` (or `npm run demo`) builds it and serves it at http://localhost:4328, as Netlify would. It is the reader with no server, and the sample sources in `demo/`: three public-domain classics of science, written ahead of time at a few lengths: Ada Lovelace's notes on the Analytical Engine ([Fourmilab](https://www.fourmilab.ch/babbage/sketch.html)), Michael Faraday's *The Chemical History of a Candle* ([Project Gutenberg](https://www.gutenberg.org/ebooks/14474)) and Albert Einstein's *Relativity: The Special and General Theory* ([Project Gutenberg](https://www.gutenberg.org/ebooks/30155)). Any other length is lifted from the source.
 
 A visitor can add their own Anthropic API key to make it whole: open pasted text and files (PDF, EPUB, HTML, Markdown, text) and write any length. The key stays in their browser (for the session, or on the device if they ask) and goes only to api.anthropic.com; what they open is kept in the browser too. `src/local.js` does the server's part in the page, bundled with the ingest and writing code into `dist/local.js`. Links mostly can't be read this way, since few sites let another site's page fetch them.
 
