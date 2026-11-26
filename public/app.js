@@ -546,7 +546,7 @@ help.onclick = (e) => { if (e.target === help) help.close(); };
 // ---- gestures
 
 const levels = document.querySelector('.levels');
-levels.onclick = (e) => { if (e.target.dataset.key) zoomTo(e.target.dataset.key, null, readingLine(), true); };
+levels.onclick = (e) => { const b = e.target.closest('[data-key]'); if (b) zoomTo(b.dataset.key, null, readingLine(), true); };
 
 text.onclick = (e) => {
   const s = e.target.closest('.s');
