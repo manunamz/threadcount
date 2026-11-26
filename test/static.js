@@ -3,16 +3,13 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { serveDist } from '../src/demo.js';
 import { run as fake } from '../src/engines/fake.js';
 
 const PORT = 4398;
 const base = `http://localhost:${PORT}`;
-const DIST = join(import.meta.dirname, '..', 'dist');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const source = Array.from({ length: 60 }, (_, i) => `Paragraph ${i} says a thing that is numbered ${i}. ${'It carries on for a while with plain words so there is something to read. '.repeat(3)}`).join('\n\n');
 let server;
 let browser;
@@ -34,14 +31,7 @@ function sse(text) {
 
 before(async () => {
   execFileSync('node', ['src/static.js'], { cwd: join(import.meta.dirname, '..') });
-  server = createServer(async (q, r) => {
-    const p = new URL(q.url, base).pathname;
-    try {
-      const body = await readFile(join(DIST, p === '/' ? 'index.html' : p));
-      r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'text/html' });
-      r.end(body);
-    } catch { r.writeHead(404); r.end(); }
-  }).listen(PORT);
+  server = serveDist(PORT);
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await context.route('https://api.anthropic.com/**', async (route) => {

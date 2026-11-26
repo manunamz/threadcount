@@ -12,7 +12,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test \"test/*.test.js\"",
     "test:e2e": "node --test test/e2e.js test/static.js",
-    "build:static": "node src/static.js"
+    "build:static": "node src/static.js",
+    "demo": "node src/demo.js"
   },
   "license": "MIT",
   "dependencies": {
