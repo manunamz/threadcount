@@ -3,6 +3,8 @@
   --ground: #f3efe6; --raised: #fffdf8; --ink: #22232e; --soft: #615f68; --line: #d8d1c2;
   --deep: #2f3e7a; --on-deep: #ffffff; --mark: #f3cfc4; --lit: #b4553f;
   --pane: rgb(255 255 255 / .5); --weave: rgb(47 62 122 / .045); --warp: #c9bfa9; --selvedge: rgb(47 62 122 / .32); --rim: rgb(255 255 255 / .95); --edge: rgb(34 35 46 / .17); --cast: rgb(34 35 46 / .2);
+  --linen: repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 3px), var(--raised);
+  --selvedges: repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) left / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) right / 9px 100% no-repeat;
   --tint-a: #e9e3f0; --tint-b: #f2e4cf;
   --read: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, serif;
   --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
@@ -62,11 +64,16 @@ a { color: var(--deep); }
 #docs button { font-size: .8rem; padding: .2rem .6rem; }
 body.drop { outline: 3px dashed var(--deep); outline-offset: -8px; min-height: 100vh; }
 
-.bar { position: fixed; inset: .6rem .75rem auto; border-radius: 99px; z-index: 3; height: 3.5rem; padding: 0 1.25rem; display: grid; grid-template-columns: auto auto 1fr; gap: 1.25rem; align-items: center; }
+/* the bar is a band of the swatch's linen: selvedge at its ends, a running stitch along top and bottom */
+.bar { background: var(--linen); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 28px -14px var(--cast), 0 2px 6px -2px var(--cast); }
+.bar::before, .bar::after, #swatch::before, #swatch::after { content: ""; position: absolute; pointer-events: none; }
+.bar::before, #swatch::before { inset: 0 2px; background: var(--selvedges); }
+.bar::after { inset: 6px 14px; border-block: 1.3px dashed var(--selvedge); }
+.bar { position: fixed; inset: .6rem .75rem auto; border-radius: 6px; z-index: 3; height: 3.5rem; padding: 0 1.25rem; display: grid; grid-template-columns: auto auto 1fr; gap: 1.25rem; align-items: center; }
 .back { text-decoration: none; }
 .right { display: flex; justify-content: end; align-items: center; gap: .5rem; min-width: 0; }
-.right button { white-space: nowrap; font-size: .8rem; padding: .2rem .7rem; }
-#want { font: .8rem var(--fig); width: 8.5rem; padding: .25rem .7rem; border: 1px solid var(--deep); border-radius: 99px; color: inherit; background: var(--raised); }
+.right button { white-space: nowrap; font-size: .8rem; padding: .2rem .7rem; border-radius: 4px; background: var(--raised); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#want { font: .8rem var(--fig); width: 8.5rem; padding: .25rem .7rem; border: 1px solid var(--deep); border-radius: 4px; color: inherit; background: var(--raised); }
 #count { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-align: right; color: var(--soft); font: .8rem var(--fig); margin-right: .25rem; }
 #count i { font-style: normal; }
 .stop.lifted { background: var(--ground); border: 2px solid var(--deep); }
@@ -85,9 +92,13 @@ body.drop { outline: 3px dashed var(--deep); outline-offset: -8px; min-height: 1
 kbd { font: .8rem var(--fig); border: 1px solid var(--edge); border-radius: 6px; padding: .1rem .4rem; background: var(--pane); }
 .levels { display: flex; }
 .levels { gap: .2rem; }
-.levels button { font-weight: 500; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background .3s, color .3s, box-shadow .3s; }
+.levels button { border-radius: 4px; font-weight: 500; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background .3s, color .3s, box-shadow .3s; }
+/* each level drawn in threads: one for a sentence, a few for a paragraph, close-set for the whole source */
+.levels button { display: inline-flex; align-items: center; gap: .4rem; }
+.levels svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .levels button:active:not(:disabled) { transform: scale(.95); }
-.levels [aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--deep) 78%, white), var(--deep)); color: var(--on-deep); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 3px 10px -3px var(--cast); }
+/* the level you are at is wound in indigo thread */
+.levels [aria-pressed="true"] { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--on-deep) 14%, transparent) 0 1px, transparent 1px 3px), var(--deep); color: var(--on-deep); box-shadow: 0 2px 6px -2px var(--cast); }
 
 /* words are drawn here while they change, over the swatch */
 #stage { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
@@ -104,8 +115,7 @@ article.small #text pre { font-size: .85em; padding: 1em; }
 }
 #swatch.on { opacity: 1; visibility: visible; transform: none; }
 /* the selvedge down each side, a running stitch along the top and bottom */
-#swatch::before { content: ""; position: absolute; inset: 0 2px; background: repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) left / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) right / 9px 100% no-repeat; }
-#swatch::after { content: ""; position: absolute; inset: 9px 16px; border-block: 1.3px dashed var(--selvedge); }
+#swatch::after { inset: 9px 16px; border-block: 1.3px dashed var(--selvedge); }
 
 #gauge { --p: 0; position: fixed; z-index: 2; left: 0; top: 4.5rem; bottom: 0; width: 8rem; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
 #gauge:focus-visible { outline-offset: -4px; }
@@ -138,7 +148,7 @@ article { max-width: 44rem; margin: 0 auto; padding: 7rem 1.25rem 60vh; }
 
 @media (max-width: 64rem) {
   #map, .stop[data-name]::after { display: none; }
-  #gauge { top: auto; left: 0; right: 0; width: auto; height: calc(4.5rem + env(safe-area-inset-bottom)); cursor: ew-resize; background: var(--pane); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); border-top: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--rim); }
+  #gauge { top: auto; left: 0; right: 0; width: auto; height: calc(4.5rem + env(safe-area-inset-bottom)); cursor: ew-resize; background: var(--linen); border-top: 1px solid var(--edge); box-shadow: 0 -8px 24px -14px var(--cast); }
   .track { left: 2rem; right: 2rem; top: 2.4rem; bottom: 0; }
   .tick { left: calc(var(--t) * 100%); top: 0; width: 0; height: .4rem; border: 0; border-left: 1px solid var(--line); }
   .tick.major { width: 0; height: .7rem; }
@@ -151,6 +161,8 @@ article { max-width: 44rem; margin: 0 auto; padding: 7rem 1.25rem 60vh; }
   .bar { padding: 0 .9rem; gap: .5rem; }
   .levels button { padding: .4rem .6rem; }
 }
+/* a phone has room for one name: the level you are at; the others are their threads */
+@media (max-width: 30rem) { .levels button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .levels button:not([aria-pressed="true"]) { gap: 0; } }
 @media (max-width: 48rem) { #count { font-size: .68rem; } #count i { display: none; } .right button:not(#count) { display: none; } #want { width: 6.5rem; } }
 @media (prefers-reduced-motion: reduce) { #peek, #help[open] { animation: none; } #docs li { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { :root { --pane: var(--raised); } .bar, #status, #peek, #help, #docs li, .button, button, #add textarea, .thumb output, #gauge { -webkit-backdrop-filter: none; backdrop-filter: none; } }
