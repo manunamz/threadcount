@@ -218,7 +218,7 @@ function kinOf(a, b) {
   };
 }
 
-/** show a level, the words turning into it under the glass */
+/** show a level, the words turning into it on the swatch */
 function change(next, y = readingLine(), mark = true, about = y) {
   lens.stop();
   const was = key;
@@ -260,7 +260,7 @@ function preview() {
   if (scrub) scrub.next = performance.now() + 150;
 }
 
-/** the small page under the glass, if it is of the level there is */
+/** the small page on the swatch, if it is of the level there is */
 function under() {
   const small = lens.small();
   return small?.key === key ? small : null;

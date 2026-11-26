@@ -108,7 +108,7 @@ export const columnsFor = (words, wide) => (wide < 600 || words < 6000 ? 1 : wor
 /** where the sheet lies: it grows or shrinks with the text under it */
 export const sheetAt = (a, b, t) => ({ x: mix(a.x, b.x, ease(t)), y: mix(a.y, b.y, ease(t)), w: mix(a.w, b.w, ease(t)), h: mix(a.h, b.h, ease(t)) });
 
-/** what the sheet shows of a point: enlarged in the middle, gathered in at the edge; lift 0 is no glass at all */
+/** what the sheet shows of a point: enlarged in the middle, gathered in at the edge; lift 0 is no swatch at all */
 export function bend(x, y, g, lift, mag = MAG) {
   const u = (2 * (x - g.x)) / g.w - 1;
   const v = (2 * (y - g.y)) / g.h - 1;

@@ -1,8 +1,8 @@
-/* indigo thread on linen, under a glass whose edge parts the light: warm toward the lamp, cool away */
+/* indigo thread on linen: the words change on a swatch, and too small to read they are woven in */
 :root {
   --ground: #f3efe6; --raised: #fffdf8; --ink: #22232e; --soft: #615f68; --line: #d8d1c2;
   --deep: #2f3e7a; --on-deep: #ffffff; --mark: #f3cfc4; --lit: #b4553f;
-  --pane: rgb(255 255 255 / .5); --sheen: rgb(255 255 255 / .34); --warm: rgb(214 120 96 / .2); --cool: rgb(70 92 190 / .22); --rim: rgb(255 255 255 / .95); --edge: rgb(34 35 46 / .17); --cast: rgb(34 35 46 / .2);
+  --pane: rgb(255 255 255 / .5); --weave: rgb(47 62 122 / .045); --warp: #c9bfa9; --selvedge: rgb(47 62 122 / .32); --rim: rgb(255 255 255 / .95); --edge: rgb(34 35 46 / .17); --cast: rgb(34 35 46 / .2);
   --tint-a: #e9e3f0; --tint-b: #f2e4cf;
   --read: Charter, "Bitstream Charter", "Iowan Old Style", Cambria, serif;
   --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
@@ -13,7 +13,7 @@
   :root {
     --ground: #14161f; --raised: #1f2230; --ink: #ece5d6; --soft: #a5a1a8; --line: #343848;
     --deep: #a9b6f5; --on-deep: #14161f; --mark: #57323a; --lit: #e58f78;
-    --pane: rgb(44 48 66 / .5); --sheen: rgb(255 255 255 / .08); --warm: rgb(224 140 112 / .24); --cool: rgb(120 142 240 / .28); --rim: rgb(255 255 255 / .28); --edge: rgb(255 255 255 / .15); --cast: rgb(0 0 0 / .5);
+    --pane: rgb(44 48 66 / .5); --weave: rgb(236 229 214 / .035); --warp: #3d4052; --selvedge: rgb(169 182 245 / .3); --rim: rgb(255 255 255 / .28); --edge: rgb(255 255 255 / .15); --cast: rgb(0 0 0 / .5);
     --tint-a: #1e2338; --tint-b: #262129;
   }
 }
@@ -89,22 +89,23 @@ kbd { font: .8rem var(--fig); border: 1px solid var(--edge); border-radius: 6px;
 .levels button:active:not(:disabled) { transform: scale(.95); }
 .levels [aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--deep) 78%, white), var(--deep)); color: var(--on-deep); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 3px 10px -3px var(--cast); }
 
-/* words are drawn here while they change; the glass lies on top */
+/* words are drawn here while they change, over the swatch */
 #stage { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
 article.morph { opacity: 0; }
 article.small { padding-bottom: 100vh; }
 article.small #text { column-gap: 18px; column-fill: balance; }
 article.small #text pre { font-size: .85em; padding: 1em; }
-#glass {
-  position: fixed; z-index: 1; border-radius: 28px; pointer-events: none; overflow: hidden;
+#swatch {
+  position: fixed; z-index: 0; border-radius: 6px; pointer-events: none; overflow: hidden;
   opacity: 0; visibility: hidden; transform: scale(1.02); transition: opacity .26s, transform .26s, visibility .26s;
   border: 1px solid var(--edge);
-  background: linear-gradient(115deg, var(--sheen), transparent 28%, transparent 62%, var(--sheen) 100%);
-  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 14px var(--sheen), inset 0 -14px 30px -18px var(--cast), 0 22px 60px -20px var(--cast), 0 2px 8px -2px var(--cast);
+  background: repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 3px), var(--raised);
+  box-shadow: 0 14px 40px -18px var(--cast), 0 2px 6px -2px var(--cast);
 }
-#glass.on { opacity: 1; visibility: visible; transform: none; }
-/* a bevel, by light alone: blurring the page behind it every frame costs half of them */
-#glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 6px solid; border-color: var(--warm) var(--cool) var(--cool) var(--warm); filter: blur(3px); }
+#swatch.on { opacity: 1; visibility: visible; transform: none; }
+/* the selvedge down each side, a running stitch along the top and bottom */
+#swatch::before { content: ""; position: absolute; inset: 0 2px; background: repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) left / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--selvedge) 0 1px, transparent 1px 2.2px) right / 9px 100% no-repeat; }
+#swatch::after { content: ""; position: absolute; inset: 9px 16px; border-block: 1.3px dashed var(--selvedge); }
 
 #gauge { --p: 0; position: fixed; z-index: 2; left: 0; top: 4.5rem; bottom: 0; width: 8rem; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
 #gauge:focus-visible { outline-offset: -4px; }
@@ -136,7 +137,6 @@ article { max-width: 44rem; margin: 0 auto; padding: 7rem 1.25rem 60vh; }
 #status { position: fixed; z-index: 4; left: 50%; bottom: 1.5rem; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; max-width: calc(100vw - 2rem); border-radius: 99px; padding: .5rem .6rem .5rem 1.1rem; font-size: .9rem; }
 
 @media (max-width: 64rem) {
-  #glass::before { border-width: 4px; }
   #map, .stop[data-name]::after { display: none; }
   #gauge { top: auto; left: 0; right: 0; width: auto; height: calc(4.5rem + env(safe-area-inset-bottom)); cursor: ew-resize; background: var(--pane); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); border-top: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--rim); }
   .track { left: 2rem; right: 2rem; top: 2.4rem; bottom: 0; }

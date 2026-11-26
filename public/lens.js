@@ -1,8 +1,8 @@
-// The sheet of glass: the words of the page are drawn on a canvas under it while they change.
+// The swatch: the words of the page are drawn on a canvas over it while they change; too small to read, they are woven in.
 import { MAG, bend, columnsFor, page, pair, pairSizes, pose, sheetAt } from './morph.js';
 
 const canvas = document.querySelector('#stage');
-const glass = document.querySelector('#glass');
+const swatch = document.querySelector('#swatch');
 const article = document.querySelector('article');
 const text = document.querySelector('#text');
 const ctx = canvas.getContext('2d');
@@ -12,11 +12,13 @@ let pause = 0;
 let kept = false;
 let heldAt = 0; // the scroll position the drawing stands for
 
-let whole = null; // the page that is under the glass, if it is a small one
+let whole = null; // the page that is on the swatch, if it is a small one
 let queue = []; // what is to play after it
 let sure = false; // whether what plays is to be seen to its end
 
-let lift = 0; // how far down the glass is, 1 on the text
+let lift = 0; // how far down the swatch is, 1 on the text
+let tones = {}; // the thread colors, read once a run
+let loom = null; // the warp, while words are threads
 
 // ---- what is on the page
 
@@ -137,7 +139,7 @@ function sheet(seen) {
   const ys = seen.words.map((w) => w.y).filter((y) => y > 78 && y < innerHeight);
   const foot = innerHeight - (isFlat() ? 84 : 16);
   const y = Math.max(78, Math.min(...ys, foot - 120) - 44);
-  // text that runs on past the window takes the glass with it
+  // text that runs on past the window takes the swatch with it
   const last = Math.max(...ys, 0) + 40;
   const low = last > foot ? innerHeight + 60 : last;
   return { x, y, w: Math.min(innerWidth - 8, box.right + 24) - x, h: Math.max(90, low - y) };
@@ -190,7 +192,54 @@ function letters(w) {
   return out;
 }
 
-/** one word; by the edge of the glass it goes letter by letter, so lines curve */
+// below this a word is a thread
+const THREAD = 4.5;
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+/** the warp, once most words are threads: as close as their lines, so the weave tightens with the count */
+function warp(g, shown, d) {
+  let n = 0, sum = 0, top = Infinity, low = -Infinity;
+  for (const [w, at] of shown) {
+    const drawn = w.size * at.scale;
+    if (drawn >= THREAD) continue;
+    n++; sum += drawn;
+    top = Math.min(top, at.y - drawn); low = Math.max(low, at.y + drawn);
+  }
+  const a = lift * Math.min(1, Math.max(0, (n / (shown.length || 1) - 0.3) / 0.5));
+  if (!a) return null;
+  const gap = Math.max(4, (sum / n) * 1.6);
+  const on = { x0: g.x + 14 + gap / 2, gap, ww: Math.max(0.8, gap * 0.3), a };
+  top = Math.max(top, g.y + 16); low = Math.min(low, g.y + g.h - 16);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.globalAlpha = a * 0.6;
+  ctx.fillStyle = tones.warp;
+  for (let x = on.x0; x < g.x + g.w - 14; x += gap) ctx.fillRect(x - on.ww / 2, top, on.ww, low - top);
+  return on;
+}
+
+/** a word too small to read: a run of weft, thick where the word is, thin through the space after */
+function weft(w, at, g, mag, d, wide, mid, drawn) {
+  const b = bend(mid.x, mid.y, g, lift, mag);
+  const row = Math.round(w.y / (w.size * 1.65));
+  const tone = hash(row);
+  const x = b.x - wide * b.m, len = 2 * wide * b.m;
+  const thin = Math.max(0.45, drawn * 0.16), th = Math.max(0.7, drawn * 0.42 * (0.8 + 0.4 * hash(row * 31 + w.i)));
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.fillStyle = tone < 0.72 ? tones.deep : tone < 0.97 ? tones.ink : tones.lit;
+  ctx.globalAlpha = at.alpha * 0.45;
+  ctx.fillRect(x, b.y - thin / 2, len + drawn * 0.3 * b.m, thin);
+  ctx.globalAlpha = at.alpha * 0.8;
+  ctx.fillRect(x, b.y - th / 2, len, th);
+  if (!loom) return;
+  // over, under: at every other crossing the warp lies on top
+  ctx.globalAlpha = at.alpha * loom.a;
+  ctx.fillStyle = tones.warp;
+  for (let k = Math.max(0, Math.ceil((x - loom.x0) / loom.gap)); loom.x0 + k * loom.gap < x + len; k++) {
+    if ((k + row) % 2 === 0) ctx.fillRect(loom.x0 + k * loom.gap - loom.ww / 2, b.y - th, loom.ww, 2 * th);
+  }
+}
+
+/** one word; by the edge of the swatch it goes letter by letter, so lines curve */
 function put(w, at, g, mag, d) {
   ctx.globalAlpha = at.alpha;
   ctx.fillStyle = w.color;
@@ -200,13 +249,7 @@ function put(w, at, g, mag, d) {
   const mid = { x: at.x + wide, y: at.y - up };
   const drawn = w.size * at.scale;
   // too small to read: a thread, as good and far quicker
-  if (drawn < 4.5) {
-    const b = bend(mid.x, mid.y, g, lift, mag);
-    ctx.globalAlpha = at.alpha * 0.55;
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillRect(b.x - wide * b.m, b.y - drawn * 0.22, 2 * wide * b.m, Math.max(0.5, drawn * 0.44));
-    return;
-  }
+  if (drawn < THREAD) return weft(w, at, g, mag, d, wide, mid, drawn);
   const far = Math.max(Math.abs((2 * (mid.x - g.x)) / g.w - 1) + (2 * wide) / g.w, Math.abs((2 * (mid.y - g.y)) / g.h - 1));
   if (far < 0.75 || far > 1.1 || lift < 0.02) {
     const b = bend(mid.x, mid.y, g, lift, mag);
@@ -225,8 +268,8 @@ function put(w, at, g, mag, d) {
 }
 
 function lay(g) {
-  Object.assign(glass.style, { left: `${g.x}px`, top: `${g.y}px`, width: `${g.w}px`, height: `${g.h}px` });
-  glass.classList.add('on');
+  Object.assign(swatch.style, { left: `${g.x}px`, top: `${g.y}px`, width: `${g.w}px`, height: `${g.h}px` });
+  swatch.classList.add('on');
 }
 
 function paint(run, t) {
@@ -234,10 +277,13 @@ function paint(run, t) {
   const g = sheetAt(run.a, run.b, t);
   // narrow screens have less room to enlarge into
   const mag = Math.min(MAG, Math.min(MAG, 1 + Math.max(0, g.w - 340) / 4000));
+  const shown = [];
   for (const i of run.items) {
     const at = pose(i, t, run.focus);
-    if (at && at.y > -60 && at.y < innerHeight + 60) put(i.kind === 'leave' ? i.a : i.b, at, g, mag, d);
+    if (at && at.y > -60 && at.y < innerHeight + 60) shown.push([i.kind === 'leave' ? i.a : i.b, at]);
   }
+  loom = warp(g, shown, d);
+  for (const [w, at] of shown) put(w, at, g, mag, d);
   lay(g);
 }
 
@@ -253,7 +299,7 @@ export function stop() {
   sure = false;
   size();
   lift = 0;
-  glass.classList.remove('on');
+  swatch.classList.remove('on');
   article.classList.remove('morph');
   canvas.hidden = true;
 }
@@ -262,9 +308,11 @@ function begin() {
   stop();
   canvas.hidden = false;
   heldAt = scrollY;
+  const css = getComputedStyle(document.documentElement);
+  for (const k of ['deep', 'ink', 'lit', 'warp']) tones[k] = css.getPropertyValue(`--${k}`).trim();
 }
 
-/** run a plan: the glass comes down, the words change, and it lifts, unless it is kept down */
+/** run a plan: the swatch comes down, the words change, and it lifts, unless it is kept down */
 export function play(run, { length = 950, keep = false, small = null, toEnd = false } = {}) {
   const low = lift;
   const rest = queue;
@@ -295,17 +343,17 @@ export function play(run, { length = 950, keep = false, small = null, toEnd = fa
     if (rose) lift = soft(Math.max(0, 1 - off));
     else lift = Math.max(lift, low + (1 - low) * soft(Math.min(1, at / 160)));
     paint(run, p);
-    if (rose) glass.classList.remove('on');
+    if (rose) swatch.classList.remove('on');
     if (off >= 1) stop();
     else frame = requestAnimationFrame(step);
   };
   step(start);
 }
 
-/** the hand is off: the glass may lift when the words have settled */
+/** the hand is off: the swatch may lift when the words have settled */
 export const release = () => { kept = false; for (const [, how] of queue) how.keep = false; };
 
-/** the small page under the glass, if there is one */
+/** the small page on the swatch, if there is one */
 export const small = () => queue.reduce((was, [, how]) => how.small ?? was, whole);
 
 /** whether something is playing that should not be cut short */

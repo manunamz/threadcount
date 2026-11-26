@@ -71,7 +71,7 @@ test('ctrl scroll moves one stop per flick', async () => {
 });
 
 const morphing = () => page.evaluate(() => document.querySelector('article').classList.contains('morph'));
-const rested = () => page.waitForFunction(() => document.querySelector('#stage').hidden && !document.querySelector('#glass').classList.contains('on') && !document.querySelector('article').classList.contains('morph'));
+const rested = () => page.waitForFunction(() => document.querySelector('#stage').hidden && !document.querySelector('#swatch').classList.contains('on') && !document.querySelector('article').classList.contains('morph'));
 
 const drag = async (words) => {
   const r = await page.locator('.track').boundingBox();
@@ -169,7 +169,7 @@ const smallest = () => page.evaluate(async () => {
   return seen && { size: Math.min(...seen.words.map((w) => w.size)), low: Math.max(...seen.words.map((w) => w.y)), words: seen.words.length };
 });
 
-test('a long text lies whole and small under the glass until it is let go', async () => {
+test('a long text lies whole and small on the swatch until it is let go', async () => {
   await page.keyboard.press('2');
   await rested();
   const r = await page.locator('.track').boundingBox();
@@ -186,7 +186,7 @@ test('a long text lies whole and small under the glass until it is let go', asyn
     assert.ok(seen.low < 800, `${held} ends at ${seen.low}`);
     assert.ok(Math.abs(seen.words - held) / held < 0.2, `${held}: ${seen.words}`);
     sizes.push(seen.size);
-    widths.add(await page.evaluate(() => document.querySelector('#glass').offsetWidth));
+    widths.add(await page.evaluate(() => document.querySelector('#swatch').offsetWidth));
   }
   assert.equal(widths.size, 1, [...widths].join());
   assert.ok(sizes[0] < 6 && sizes[0] < sizes[1] && sizes[1] < sizes[2], String(sizes));
@@ -250,9 +250,9 @@ test('a text that fits stands in the middle of the window, and grows up and down
 test('escape cancels the writing, and the lifted text stays', async () => {
   await page.keyboard.press('3');
   await drag(300);
-  await page.waitForSelector('#glass', { state: 'visible' });
+  await page.waitForSelector('#swatch', { state: 'visible' });
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#glass', { state: 'hidden' });
+  await page.waitForSelector('#swatch', { state: 'hidden' });
   await page.waitForSelector('#status', { state: 'hidden' });
   assert.match(await key(), /^d(29|30)\d$/);
 });
