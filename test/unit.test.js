@@ -8,6 +8,7 @@ import { paragraphs } from '../src/pdf.js';
 import { fromHtml } from '../src/ingest.js';
 import { check, chunks, quickly, summarize } from '../src/summarize.js';
 import { anchorOf, landing, scale, sentenceFor, stepFrom, stopsOf } from '../public/zoom.js';
+import { fileName } from '../src/views.js';
 import { draftOf } from '../public/draft.js';
 import { page, pair, pose } from '../public/morph.js';
 
@@ -169,4 +170,11 @@ test('a piece the small model fails is lifted; all failing is an error', async (
   assert.match(got.w300.paragraphs[0][0].text, /^Block \d/);
   assert.ok(got.w300.paragraphs.flat().some((s) => s.text === 'Written by the model.'));
   await assert.rejects(quickly(doc, { key: 'w300', target: 300 }, { engine: engine(() => true), onCost() {}, most: 1e6 }), /no sentence/);
+});
+
+test('files: a source is kept under its title and id', () => {
+  assert.equal(fileName({ id: 'abc123def456', title: "Fenimore Cooper's Literary Offences" }), 'fenimore-coopers-literary-offences--abc123def456.json');
+  assert.equal(fileName({ id: 'abc123def456', title: 'Über Café — naïve' }), 'uber-cafe-naive--abc123def456.json');
+  assert.equal(fileName({ id: 'abc123def456', title: '日本語' }), 'untitled--abc123def456.json');
+  assert.ok(fileName({ id: 'x', title: 'word '.repeat(40) }).split('--')[0].length <= 60);
 });

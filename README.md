@@ -22,7 +22,7 @@ npm install
 npm start            # http://localhost:4327
 ```
 
-Takes a link (article, arXiv, PDF, EPUB or plain text), pasted text, or a file. Everything you open is kept in `data/`.
+Takes a link (article, arXiv, PDF, EPUB or plain text), pasted text, or a file. Everything you open is kept in `data/`, one file per source, named for its title.
 
 | | |
 |---|---|

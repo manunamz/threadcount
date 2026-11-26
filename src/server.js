@@ -4,7 +4,7 @@ import { join, extname, dirname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ingestFile, ingestText, ingestUrl } from './ingest.js';
 import { quickly, summarize, targets } from './summarize.js';
-import { shelf, view } from './views.js';
+import { fileName, shelf, view } from './views.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(here, '..', 'public');
@@ -36,13 +36,18 @@ await mkdir(DATA, { recursive: true });
 const docs = new Map();
 for (const f of await readdir(DATA)) {
   if (!f.endsWith('.json')) continue;
-  try { const d = JSON.parse(await readFile(join(DATA, f), 'utf8')); docs.set(d.id, d); } catch (err) { console.error(`skipped ${f}: ${err.message}`); }
+  try {
+    const d = JSON.parse(await readFile(join(DATA, f), 'utf8'));
+    docs.set(d.id, d);
+    // files from before they were named for their titles take their names now
+    if (f !== fileName(d)) await rename(join(DATA, f), join(DATA, fileName(d)));
+  } catch (err) { console.error(`skipped ${f}: ${err.message}`); }
 }
 
 const saving = new Map();
 function save(doc) {
   const next = (saving.get(doc.id) ?? Promise.resolve()).catch(() => {}).then(async () => {
-    const path = join(DATA, `${doc.id}.json`);
+    const path = join(DATA, fileName(doc));
     await writeFile(`${path}.tmp`, JSON.stringify(doc));
     await rename(`${path}.tmp`, path);
   });
@@ -152,7 +157,7 @@ async function handle(req, res) {
     if (req.method === 'DELETE' && !m[2]) {
       docs.delete(doc.id);
       await saving.get(doc.id)?.catch(() => {});
-      await unlink(join(DATA, `${doc.id}.json`)).catch(() => {});
+      await unlink(join(DATA, fileName(doc))).catch(() => {});
       return send(res, 200, { ok: true });
     }
   }
