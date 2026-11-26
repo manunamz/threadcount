@@ -11,7 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test \"test/*.test.js\"",
-    "test:e2e": "node --test test/e2e.js",
+    "test:e2e": "node --test test/e2e.js test/static.js",
     "build:static": "node src/static.js"
   },
   "license": "MIT",
@@ -23,6 +23,7 @@
     "unpdf": "^1.9.1"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "playwright": "^1.61.0"
   }
 }

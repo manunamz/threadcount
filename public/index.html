@@ -8,12 +8,29 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a id="banner" class="repo" hidden>📦 This is the static demo. Click here for the full experience.</a>
 <main id="shelf" hidden>
   <header>
     <h1>threadcount</h1>
     <p>Any explanation can be compressed to fit how deep you want to go and how much you already know. threadcount lets you set the resolution.</p>
   </header>
-  <p id="demo" hidden>A demo with three public-domain essays, written ahead of time at a few lengths. Drag the gauge to any other length and it is lifted from the source. To open your own sources, <a href="https://github.com/manunamz/threadcount">run threadcount on your machine</a>.</p>
+  <section id="demo" hidden>
+    <p>Three public-domain essays, written ahead of time at a few lengths. Drag the gauge to any other length and it is lifted from the source.</p>
+    <form id="keyForm">
+      <label for="key">Have an Anthropic API key? Add it to open your own sources and write any length.</label>
+      <div class="row">
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+        <button class="primary" id="keySubmit">Use key</button>
+      </div>
+      <label class="hint check"><input type="checkbox" id="keyKeep"> Remember it on this device</label>
+      <p class="hint">The key stays in this browser and is sent only to api.anthropic.com. An essay costs roughly 10 cents to a dollar on your account; a book costs more.</p>
+      <p id="keyMsg" role="status"></p>
+    </form>
+    <div id="keyed" hidden>
+      <p>Using your API key. Your sources are kept in this browser. Most sites won't let a web page read them, so paste the text or upload the file; for links, <a class="repo">run threadcount on your machine</a>.</p>
+      <button type="button" id="keyForget">Forget the key</button>
+    </div>
+  </section>
   <form id="add">
     <label for="input">A link, or the text itself</label>
     <textarea id="input" rows="4" placeholder="https://arxiv.org/abs/1706.03762"></textarea>
@@ -80,6 +97,7 @@
       <dt><kbd>c</kbd> or Copy</dt><dd>copy this level</dd>
       <dt><kbd>Esc</kbd> or Cancel</dt><dd>cancel what is being written</dd>
     </dl>
+    <p id="helpStatic" hidden>This is the static demo. <a class="repo">Click here for the full experience.</a></p>
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>
   <div id="status" role="status" hidden><span></span><button>Cancel</button></div>

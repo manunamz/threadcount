@@ -81,12 +81,16 @@ async function download(url) {
   if (!res.ok) throw new Error(`${url.hostname} answered ${res.status}. Paste the text or upload the file instead.`);
   const chunks = [];
   let size = 0;
-  for await (const chunk of res.body ?? []) {
-    size += chunk.length;
-    if (size > MOST_BYTES) throw new Error('That source is over 40 MB.');
-    chunks.push(chunk);
+  // read by hand, not for await: some browsers cannot iterate a stream
+  const reader = res.body.getReader();
+  for (let got = await reader.read(); !got.done; got = await reader.read()) {
+    size += got.value.length;
+    if (size > MOST_BYTES) { reader.cancel(); throw new Error('That source is over 40 MB.'); }
+    chunks.push(got.value);
   }
-  return { bytes: Buffer.concat(chunks), type: res.headers.get('content-type') ?? '' };
+  const bytes = new Uint8Array(size);
+  chunks.reduce((at, c) => { bytes.set(c, at); return at + c.length; }, 0);
+  return { bytes, type: res.headers.get('content-type') ?? '' };
 }
 
 function finish({ title, author = '', blocks }, source) {

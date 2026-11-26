@@ -35,7 +35,9 @@ Takes a link (article, arXiv, PDF, EPUB or plain text), pasted text, or a file. 
 
 ## Static demo
 
-`npm run build:static` builds `dist/`: the reader with no server, and the sample sources in `demo/` (three public-domain essays from Project Gutenberg, written ahead of time at a few lengths). It can't open new sources or write new lengths; any other length is lifted from the source. `netlify.toml` builds and publishes it.
+`npm run build:static` builds `dist/`, which `netlify.toml` builds and publishes. It is the reader with no server, and the sample sources in `demo/`: three public-domain essays from Project Gutenberg, written ahead of time at a few lengths. Any other length is lifted from the source.
+
+A visitor can add their own Anthropic API key to make it whole: open pasted text and files (PDF, EPUB, HTML, Markdown, text) and write any length. The key stays in their browser (for the session, or on the device if they ask) and goes only to api.anthropic.com; what they open is kept in the browser too. `src/local.js` does the server's part in the page, bundled with the ingest and writing code into `dist/local.js`. Links mostly can't be read this way, since few sites let another site's page fetch them.
 
 To change the samples, open them in the app and copy their files from `data/` to `demo/`.
 

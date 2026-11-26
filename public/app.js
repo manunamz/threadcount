@@ -29,9 +29,32 @@ function el(tag, props = {}, ...kids) {
   return e;
 }
 
+// ---- a visitor's own key, in the static demo: it stays in this browser, and makes the demo whole
+
+const KEY = 'threadcount-key';
+const REPO = 'https://github.com/manunamz/threadcount';
+let local = null; // the library in this browser, once there is a key
+function storedKey() {
+  try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch { return null; }
+}
+async function useKey(key, remember) {
+  const mod = await import('./local.js');
+  await mod.connect(key);
+  local = mod;
+  try { (remember ? localStorage : sessionStorage).setItem(KEY, key); } catch {}
+}
+function forgetKey() {
+  local = null;
+  try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {}
+}
+// a key kept from before is tried once, before anything is asked of the library
+const ready = STATIC && storedKey() ? useKey(storedKey()).catch(forgetKey) : Promise.resolve();
+
 async function api(path, { json, ...opts } = {}) {
   if (STATIC) {
-    if (json || opts.method) throw new Error('This demo cannot write. Run threadcount on your own machine for that.');
+    await ready;
+    if (local) return local.request(path, { method: opts.method ?? (json ? 'POST' : 'GET'), json, body: opts.body, signal: opts.signal });
+    if (json || opts.method) throw new Error('This demo cannot write without an API key. Add one in the library, or run threadcount on your own machine.');
     path = `${path.slice(1)}.json`;
   }
   if (json) Object.assign(opts, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(json) });
@@ -54,6 +77,7 @@ async function showShelf() {
   $('#shelf').hidden = false;
   document.title = 'threadcount';
   const { docs } = await api('/api/docs');
+  if (STATIC) showKey();
   $('#docs').replaceChildren(...docs.map((d) => {
     const remove = el('button', { textContent: 'Remove', ariaLabel: `Remove ${d.title}` });
     remove.onclick = async () => {
@@ -62,7 +86,7 @@ async function showShelf() {
       showShelf();
     };
     return el('li', {}, el('a', { href: `#${d.id}` }, el('b', { textContent: d.title }),
-      d.tldr ? el('span', { textContent: d.tldr }) : '', el('small', { textContent: `${fmt(d.words)} words, ${minutes(d.words)}${d.author ? `, ${d.author.length > 60 ? `${d.author.slice(0, 60).replace(/,?\s+\S*$/, '')}…` : d.author}` : ''}` })), STATIC ? '' : remove);
+      d.tldr ? el('span', { textContent: d.tldr }) : '', el('small', { textContent: `${fmt(d.words)} words, ${minutes(d.words)}${d.author ? `, ${d.author.length > 60 ? `${d.author.slice(0, 60).replace(/,?\s+\S*$/, '')}…` : d.author}` : ''}` })), STATIC && !d.mine ? '' : remove);
   }));
   if (!docs.length) $('#docs').append(el('li', { className: 'hint', textContent: 'What you open is kept here.' }));
 }
@@ -90,7 +114,38 @@ $('#add').onsubmit = (e) => {
   const v = $('#input').value.trim();
   if (v) add(api('/api/docs', { json: /^(https?:\/\/\S+|[\w-]+(\.[\w-]+)+(\/\S*)?)$/i.test(v) ? { url: v } : { text: v } }));
 };
-if (STATIC) { $('#add').hidden = true; $('#demo').hidden = false; }
+/** the demo's key form, or what the key allows once it is in */
+function showKey() {
+  $('#demo').hidden = false;
+  $('#banner').hidden = false;
+  $('#keyForm').hidden = Boolean(local);
+  $('#keyed').hidden = !local;
+  $('#add').hidden = !local;
+}
+if (STATIC) {
+  for (const a of document.querySelectorAll('.repo')) a.href = REPO;
+  $('.tries').hidden = true;
+  $('#helpStatic').hidden = false;
+  $('#keyForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const key = $('#key').value.trim();
+    if (!key) return;
+    const msg = $('#keyMsg');
+    msg.className = 'hint';
+    msg.textContent = 'Checking the key…';
+    $('#keySubmit').disabled = true;
+    try {
+      await useKey(key, $('#keyKeep').checked);
+      $('#key').value = '';
+      msg.textContent = '';
+      showShelf();
+    } catch (err) {
+      msg.className = 'bad';
+      msg.textContent = err.message;
+    } finally { $('#keySubmit').disabled = false; }
+  };
+  $('#keyForget').onclick = () => { forgetKey(); showShelf(); };
+}
 for (const b of document.querySelectorAll('.tries button')) b.onclick = () => { $('#input').value = b.dataset.url; $('#submit').focus(); };
 $('#file').onchange = (e) => { if (e.target.files[0]) addFile(e.target.files[0]); };
 addEventListener('dragover', (e) => { if (!$('#shelf').hidden) { e.preventDefault(); document.body.classList.add('drop'); } });
@@ -109,7 +164,12 @@ async function showDoc(id, wantKey, wantBlock) {
   drop();
   draft = null;
   lens.stop();
-  try { doc = await api(`/api/docs/${id}`); } catch { location.hash = ''; return; }
+  let got;
+  try { got = await api(`/api/docs/${id}`); } catch { location.hash = ''; return; }
+  // the address may have moved on while the source was coming
+  if (location.hash.slice(1).split('/')[0] !== id) return;
+  doc = got;
+  $('#banner').hidden = true;
   $('#shelf').hidden = true;
   $('#reader').hidden = false;
   document.title = doc.title;
@@ -126,7 +186,7 @@ async function showDoc(id, wantKey, wantBlock) {
 
 /** the two standing levels, if they are not written yet */
 async function fill() {
-  if (STATIC) return;
+  if (STATIC && !local) return;
   const missing = ['tldr', 'nenm'].filter((k) => doc.targets[k] && !doc.levels[k]);
   if (missing.length) await ask({}, 'Writing tldr and nenm. The full text is here meanwhile.', (moved) => { if (!moved && !scrub) change('tldr', null, false); });
 }
@@ -450,7 +510,7 @@ function settle(n = held) {
   history.replaceState(null, '', `#${doc.id}/${key}/${anchor}`);
   draw();
   if (next !== draft || n > doc.mostWords || n < 10) return;
-  if (STATIC) return say('Lifted from the source. Only the lengths marked on the gauge are written in this demo.', 'OK', quiet);
+  if (STATIC && !local) return say('Lifted from the source. Only the marked lengths are written in this demo; add an API key in the library to write any length.', 'OK', quiet);
   ask({ words: n }, `Lifted from the source for now. Writing it at ${fmt(n)} words…`, () => {
     if (key === next && !scrub) change(doc.levels[`w${n}`].words < doc.words ? `w${n}` : 'fidr');
     keepDraft(key === next ? next : null);
