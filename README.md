@@ -2,7 +2,9 @@
 
 [![underhood: mech and magic](https://underhood-badge.netlify.app/badges/fully-loaded.svg)](https://underhood-badge.netlify.app)
 
-[![Demo: opening a paper, switching between tldr, nenm and fidr, holding the gauge so the whole source shrinks into threads and back, then following a sentence to its source](media/demo.webp)](media/demo.mp4)
+[![Demo: opening Mill's On Liberty, switching between tldr, nenm and fidr, holding the gauge so the whole essay shrinks into threads and back, then following a sentence to its source](media/demo.webp)](media/demo.mp4)
+
+The animation above plays inline; click it for the full video.
 
 Semantic zoom for text. Point it at a source and read it at any size:
 
