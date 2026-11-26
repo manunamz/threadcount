@@ -1,5 +1,9 @@
 # threadcount
 
+[![underhood: mech and magic](https://underhood-badge.netlify.app/badges/fully-loaded.svg)](https://underhood-badge.netlify.app)
+
+[![Demo: opening a paper, switching between tldr, nenm and fidr, holding the gauge so the whole source shrinks into threads and back, then following a sentence to its source](media/demo.webp)](media/demo.mp4)
+
 Semantic zoom for text. Point it at a source and read it at any size:
 
 - **tldr** (too long; didn't read): one sentence
@@ -53,3 +57,7 @@ The server listens on this machine only and turns away requests from other sites
 npm test
 npx playwright install chromium && npm run test:e2e
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
