@@ -68,11 +68,14 @@ export function drawMap(doc, { cited = new Set(), lit = new Set(), from, to } = 
     ctx.fill();
     ctx.globalAlpha = 1;
   }
+  // a phone's map is a narrow strip, so the bars narrow with it
+  const off = Math.min(8, w * 0.15);
+  const k = Math.min(1, (w - off) / 34);
   const bar = (i, fill, wide) => {
     const [a, b] = edges[i];
     const tall = (b - a) * h;
     ctx.fillStyle = fill;
-    ctx.fillRect(w - 8 - wide, a * h, wide, Math.max(1, tall - (tall > 3 ? 1.5 : 0)));
+    ctx.fillRect(w - off - wide * k, a * h, wide * k, Math.max(1, tall - (tall > 3 ? 1.5 : 0)));
   };
   doc.blocks.forEach((b, i) => bar(i, color('--line'), b.kind === 'h' ? 30 : 20));
   for (const i of cited) if (edges[i]) bar(i, color('--deep'), 20);

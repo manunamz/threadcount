@@ -526,16 +526,19 @@ map.onclick = (e) => {
   else change('fidr');
 };
 
-async function copy() {
+async function copy(button = $('#copy')) {
   const body = [...text.children].map((e) => e.textContent.trim()).join('\n\n');
-  const button = $('#copy');
+  const was = button.textContent;
   try {
     await navigator.clipboard.writeText([doc.title, body, doc.source.url].filter(Boolean).join('\n\n'));
     button.textContent = 'Copied';
   } catch { button.textContent = 'Not allowed'; }
-  setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+  setTimeout(() => { button.textContent = was; }, 1500);
 }
-$('#copy').onclick = copy;
+$('#copy').onclick = () => copy();
+// a phone keeps copy and help under one button
+$('#moreCopy').onclick = () => copy($('#moreCopy'));
+$('#moreHelp').onclick = () => { $('#more').hidePopover(); help.showModal(); };
 const want = $('#want');
 $('#count').onclick = () => { want.hidden = false; $('#count').hidden = true; want.value = ''; want.placeholder = `10 to ${fmt(doc.words)}`; want.focus(); };
 const unwant = () => { want.hidden = true; $('#count').hidden = false; };

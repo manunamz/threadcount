@@ -49,6 +49,11 @@
       <input id="want" inputmode="numeric" aria-label="Word count" hidden>
       <button id="copy" title="Copy this level (c)">Copy</button>
       <button id="helpOpen" title="Ways to zoom (?)" aria-label="Ways to zoom">?</button>
+      <button id="moreOpen" popovertarget="more" title="More" aria-label="More">⋯</button>
+    </div>
+    <div id="more" popover>
+      <button id="moreCopy">Copy this level</button>
+      <button id="moreHelp">Ways to zoom</button>
     </div>
   </header>
   <aside id="gauge" role="slider" tabindex="0" aria-label="Words" aria-valuemin="10">
@@ -68,12 +73,12 @@
     <dl>
       <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>tldr, nenm, fidr</dd>
       <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>one level in or out. Pinch or ctrl scroll does the same, about the pointer.</dd>
-      <dt>Click a sentence</dt><dd>go to the passage it came from. Rest on it to peek.</dd>
+      <dt>Click or tap a sentence</dt><dd>go to the passage it came from. With a mouse, rest on it to peek.</dd>
       <dt>Drag the gauge</dt><dd>any word count. The text follows as lifted sentences; let go and it is written at that length.</dd>
-      <dt>Click the map</dt><dd>go to that place in the source. Colored bars are what this level draws on.</dd>
-      <dt><kbd>w</kbd></dt><dd>type a word count</dd>
-      <dt><kbd>c</kbd></dt><dd>copy this level</dd>
-      <dt><kbd>Esc</kbd></dt><dd>cancel what is being written</dd>
+      <dt>Click or tap the map</dt><dd>the strip at the right edge: go to that place in the source. Colored bars are what this level draws on.</dd>
+      <dt><kbd>w</kbd> or the word count</dt><dd>type a word count</dd>
+      <dt><kbd>c</kbd> or Copy</dt><dd>copy this level</dd>
+      <dt><kbd>Esc</kbd> or Cancel</dt><dd>cancel what is being written</dd>
     </dl>
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>

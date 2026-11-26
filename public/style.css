@@ -85,6 +85,10 @@ body.drop { outline: 3px dashed var(--deep); outline-offset: -8px; min-height: 1
 .back { text-decoration: none; }
 .right { display: flex; justify-content: end; align-items: center; gap: .5rem; min-width: 0; }
 .right button { white-space: nowrap; font-size: .8rem; padding: .2rem .7rem; box-shadow: none; }
+#moreOpen { display: none; min-width: 2.25rem; min-height: 2rem; font-size: 1rem; line-height: 1; }
+#more { inset: 4.6rem .75rem auto auto; margin: 0; padding: .4rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--linen); color: inherit; box-shadow: 0 12px 30px -12px var(--cast); }
+#more:popover-open { display: grid; gap: .3rem; }
+#more button { text-align: left; padding: .55rem .9rem; box-shadow: none; }
 #want { font: .8rem var(--fig); width: 8.5rem; padding: .25rem .7rem; border: 1px solid var(--deep); border-radius: 4px; color: inherit; background: var(--raised); }
 #count { background: none; border-color: transparent; box-shadow: none; text-align: right; color: var(--soft); font: .8rem var(--fig); margin-right: .25rem; }
 #count i { font-style: normal; }
@@ -160,7 +164,10 @@ article { max-width: 44rem; margin: 0 auto; padding: 7rem 1.25rem 60vh; }
 #status { position: fixed; z-index: 4; left: 50%; bottom: 1.5rem; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; max-width: calc(100vw - 2rem); border-radius: 6px; background: var(--linen); box-shadow: 0 10px 28px -14px var(--cast); padding: .5rem .6rem .5rem 1.1rem; font-size: .9rem; }
 
 @media (max-width: 64rem) {
-  #map, .stop[data-name]::after { display: none; }
+  .stop[data-name]::after { display: none; }
+  /* the map stays, as a strip at the edge wide enough to tap, between the bar and the gauge */
+  #map { right: 0; top: 4.75rem; width: 26px; height: calc(100dvh - 9.75rem - env(safe-area-inset-bottom)); }
+  article { padding-right: calc(1.25rem + 10px); }
   #gauge { top: auto; left: 0; right: 0; width: auto; height: calc(4.5rem + env(safe-area-inset-bottom)); cursor: ew-resize; background: var(--linen); border-top: 1px solid var(--edge); box-shadow: 0 -8px 24px -14px var(--cast); }
   .track { left: 2rem; right: 2rem; top: 2.4rem; bottom: 0; }
   .tick { left: calc(var(--t) * 100%); top: 0; width: 0; height: .4rem; border: 0; border-left: 1px solid var(--line); }
@@ -176,5 +183,7 @@ article { max-width: 44rem; margin: 0 auto; padding: 7rem 1.25rem 60vh; }
 }
 /* a phone has room for one name: the level you are at; the others are their threads */
 @media (max-width: 30rem) { .levels button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .levels button:not([aria-pressed="true"]) { gap: 0; } }
-@media (max-width: 48rem) { #count { font-size: .68rem; } #count i { display: none; } .right button:not(#count) { display: none; } #want { width: 6.5rem; } }
+/* on a phone each way to zoom stands over what it does */
+@media (max-width: 30rem) { #help { padding: 1.25rem; } #help dl { grid-template-columns: 1fr; gap: .15rem; } #help dt { white-space: normal; } #help dd { margin-bottom: .6rem; } }
+@media (max-width: 48rem) { #count { font-size: .68rem; min-height: 2rem; } .back { padding-block: .4rem; } #count i { display: none; } .right button:not(#count, #moreOpen) { display: none; } #moreOpen { display: inline-block; } #want { width: 6.5rem; } }
 @media (prefers-reduced-motion: reduce) { #peek, #help[open] { animation: none; } #docs li { transition: none; } }
