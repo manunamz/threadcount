@@ -7,7 +7,6 @@ export const norm = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** how long one word takes, as a share of the run */
 const EACH = 0.45;
-export const MAG = 1.07;
 
 /**
  * Pair the words of two pages. A page is { words, pieces }; a piece is a block or sentence with a
@@ -108,13 +107,3 @@ export const columnsFor = (words, wide) => (wide < 600 || words < 6000 ? 1 : wor
 /** where the sheet lies: it grows or shrinks with the text under it */
 export const sheetAt = (a, b, t) => ({ x: mix(a.x, b.x, ease(t)), y: mix(a.y, b.y, ease(t)), w: mix(a.w, b.w, ease(t)), h: mix(a.h, b.h, ease(t)) });
 
-/** what the sheet shows of a point: enlarged in the middle, gathered in at the edge; lift 0 is no swatch at all */
-export function bend(x, y, g, lift, mag = MAG) {
-  const u = (2 * (x - g.x)) / g.w - 1;
-  const v = (2 * (y - g.y)) / g.h - 1;
-  if (Math.abs(u) >= 1 || Math.abs(v) >= 1) return { x, y, m: 1 };
-  const k = (mag - 1) * lift;
-  const mu = 1 + k * (1 - u ** 6);
-  const mv = 1 + k * (1 - v ** 6);
-  return { x: g.x + (g.w / 2) * (1 + u * mu), y: g.y + (g.h / 2) * (1 + v * mv), m: Math.min(mu, mv) };
-}

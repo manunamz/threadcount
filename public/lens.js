@@ -1,5 +1,5 @@
 // The swatch: the words of the page are drawn on a canvas over it while they change; too small to read, they are woven in.
-import { MAG, bend, columnsFor, page, pair, pairSizes, pose, sheetAt } from './morph.js';
+import { columnsFor, page, pair, pairSizes, pose, sheetAt } from './morph.js';
 
 const canvas = document.querySelector('#stage');
 const swatch = document.querySelector('#swatch');
@@ -174,24 +174,6 @@ function size() {
   return d;
 }
 
-const widths = new Map();
-function letters(w) {
-  const id = `${w.font}|${w.text}`;
-  let out = widths.get(id);
-  if (!out) {
-    if (widths.size > 8000) widths.clear();
-    ctx.font = w.font;
-    let n = '';
-    out = [...w.text].map((ch) => {
-      const x = ctx.measureText(n).width;
-      n += ch;
-      return { ch, x, w: ctx.measureText(ch).width };
-    });
-    widths.set(id, out);
-  }
-  return out;
-}
-
 // below this a word is a thread
 const THREAD = 4.5;
 const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -218,29 +200,28 @@ function warp(g, shown, d) {
 }
 
 /** a word too small to read: a run of weft, thick where the word is, thin through the space after */
-function weft(w, at, g, mag, d, wide, mid, drawn) {
-  const b = bend(mid.x, mid.y, g, lift, mag);
+function weft(w, at, d, wide, mid, drawn) {
   const row = Math.round(w.y / (w.size * 1.65));
   const tone = hash(row);
-  const x = b.x - wide * b.m, len = 2 * wide * b.m;
+  const x = mid.x - wide, len = 2 * wide;
   const thin = Math.max(0.45, drawn * 0.16), th = Math.max(0.7, drawn * 0.42 * (0.8 + 0.4 * hash(row * 31 + w.i)));
   ctx.setTransform(d, 0, 0, d, 0, 0);
-  ctx.fillStyle = tone < 0.72 ? tones.deep : tone < 0.97 ? tones.ink : tones.lit;
+  ctx.fillStyle = tone < 0.72 ? tones.deep : tones.ink;
   ctx.globalAlpha = at.alpha * 0.45;
-  ctx.fillRect(x, b.y - thin / 2, len + drawn * 0.3 * b.m, thin);
+  ctx.fillRect(x, mid.y - thin / 2, len + drawn * 0.3, thin);
   ctx.globalAlpha = at.alpha * 0.8;
-  ctx.fillRect(x, b.y - th / 2, len, th);
+  ctx.fillRect(x, mid.y - th / 2, len, th);
   if (!loom) return;
   // over, under: at every other crossing the warp lies on top
   ctx.globalAlpha = at.alpha * loom.a;
   ctx.fillStyle = tones.warp;
   for (let k = Math.max(0, Math.ceil((x - loom.x0) / loom.gap)); loom.x0 + k * loom.gap < x + len; k++) {
-    if ((k + row) % 2 === 0) ctx.fillRect(loom.x0 + k * loom.gap - loom.ww / 2, b.y - th, loom.ww, 2 * th);
+    if ((k + row) % 2 === 0) ctx.fillRect(loom.x0 + k * loom.gap - loom.ww / 2, mid.y - th, loom.ww, 2 * th);
   }
 }
 
-/** one word; by the edge of the swatch it goes letter by letter, so lines curve */
-function put(w, at, g, mag, d) {
+/** one word, where it stands in the run */
+function put(w, at, d) {
   ctx.globalAlpha = at.alpha;
   ctx.fillStyle = w.color;
   ctx.font = w.font;
@@ -249,22 +230,9 @@ function put(w, at, g, mag, d) {
   const mid = { x: at.x + wide, y: at.y - up };
   const drawn = w.size * at.scale;
   // too small to read: a thread, as good and far quicker
-  if (drawn < THREAD) return weft(w, at, g, mag, d, wide, mid, drawn);
-  const far = Math.max(Math.abs((2 * (mid.x - g.x)) / g.w - 1) + (2 * wide) / g.w, Math.abs((2 * (mid.y - g.y)) / g.h - 1));
-  if (far < 0.75 || far > 1.1 || lift < 0.02) {
-    const b = bend(mid.x, mid.y, g, lift, mag);
-    const s = at.scale * b.m;
-    ctx.setTransform(d * s, 0, 0, d * s, d * (b.x - wide * b.m), d * (b.y + up * b.m));
-    ctx.fillText(w.text, 0, 0);
-    return;
-  }
-  for (const l of letters(w)) {
-    const half = (l.w * at.scale) / 2;
-    const b = bend(at.x + l.x * at.scale + half, at.y - up, g, lift, mag);
-    const s = at.scale * b.m;
-    ctx.setTransform(d * s, 0, 0, d * s, d * (b.x - half * b.m), d * (b.y + up * b.m));
-    ctx.fillText(l.ch, 0, 0);
-  }
+  if (drawn < THREAD) return weft(w, at, d, wide, mid, drawn);
+  ctx.setTransform(d * at.scale, 0, 0, d * at.scale, d * at.x, d * at.y);
+  ctx.fillText(w.text, 0, 0);
 }
 
 function lay(g) {
@@ -275,15 +243,13 @@ function lay(g) {
 function paint(run, t) {
   const d = size();
   const g = sheetAt(run.a, run.b, t);
-  // narrow screens have less room to enlarge into
-  const mag = Math.min(MAG, Math.min(MAG, 1 + Math.max(0, g.w - 340) / 4000));
   const shown = [];
   for (const i of run.items) {
     const at = pose(i, t, run.focus);
     if (at && at.y > -60 && at.y < innerHeight + 60) shown.push([i.kind === 'leave' ? i.a : i.b, at]);
   }
   loom = warp(g, shown, d);
-  for (const [w, at] of shown) put(w, at, g, mag, d);
+  for (const [w, at] of shown) put(w, at, d);
   lay(g);
 }
 
