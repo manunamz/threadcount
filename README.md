@@ -66,6 +66,12 @@ npm test
 npx playwright install chromium && npm run test:e2e
 ```
 
+## Citations
+
+- Orion Reed, [a semantic zoom in tldraw](https://x.com/OrionReedOne/status/1790263523857019227) (May 2024): a graph view and a text editor as two ends of one continuous spectrum.
+- Anish Acharya, ["semantic zoom"](https://x.com/illscience/status/2123565303384932712) (November 2026): pinch and zoom to change how fine-grained the prose is.
+- Maximillian Piras, [Zoomer](https://x.com/MVXMXM/status/2125247744549802437) (November 2026): a text editor designed for semantic zoom.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
