@@ -40,6 +40,13 @@ a { color: var(--deep); }
 #shelf h1 { font: 600 3rem/1 var(--read); margin: 0 0 .5rem; }
 #shelf h2 { font-size: 1rem; margin: 0 0 .5rem; }
 #shelf header p { margin: 0; color: var(--soft); }
+.key { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .92rem; }
+.key li { padding-left: 1.5rem; text-indent: -1.5rem; }
+.key svg { width: 1rem; height: 1rem; margin-right: .5rem; vertical-align: -.15em; fill: none; stroke: var(--deep); stroke-width: 1.5; stroke-linecap: round; }
+.key b { color: var(--deep); font-weight: 600; }
+.key i { color: var(--soft); }
+.key .any { color: var(--soft); text-indent: 0; }
+#help .key { margin: 0 0 1.25rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--edge); }
 #demo { display: grid; gap: 1rem; padding: 1rem 1.25rem; background: var(--linen); border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 2px 6px -3px var(--cast); }
 #demo p, #keyed p { margin: 0; }
 #keyForm, #keyed { display: grid; gap: .6rem; justify-items: start; }

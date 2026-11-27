@@ -598,7 +598,9 @@ async function copy(button = $('#copy')) {
 $('#copy').onclick = () => copy();
 // a phone keeps copy and help under one button
 $('#moreCopy').onclick = () => copy($('#moreCopy'));
-$('#moreHelp').onclick = () => { $('#more').hidePopover(); help.showModal(); };
+/** the help, from its top: on a phone it is taller than the window, and the first button would scroll it down */
+function showHelp() { help.showModal(); help.scrollTop = 0; }
+$('#moreHelp').onclick = () => { $('#more').hidePopover(); showHelp(); };
 const want = $('#want');
 $('#count').onclick = () => { want.hidden = false; $('#count').hidden = true; want.value = ''; want.placeholder = `10 to ${fmt(doc.words)}`; want.focus(); };
 const unwant = () => { want.hidden = true; $('#count').hidden = false; };
@@ -612,7 +614,7 @@ want.onkeydown = (e) => {
   if (n) settle(Math.max(10, Math.min(doc.words, n)));
 };
 const help = $('#help');
-$('#helpOpen').onclick = () => help.showModal();
+$('#helpOpen').onclick = () => showHelp();
 help.onclick = (e) => { if (e.target === help) help.close(); };
 
 // ---- gestures
@@ -691,7 +693,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === '-') zoomTo(stepFrom(stopsOf(doc), key, -1));
   else if (e.key === 'c') copy();
   else if (e.key === 'w') $('#count').click();
-  else if (e.key === '?') help.showModal();
+  else if (e.key === '?') showHelp();
   else if (e.key === 'Escape') { if (job && !scrub) job.abort(); else { lens.stop(); letGo(); } }
   else return;
   e.preventDefault();
